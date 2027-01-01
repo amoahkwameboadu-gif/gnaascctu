@@ -117,15 +117,16 @@ export async function adminLoadContent(): Promise<{ data: ChapterContent; info: 
 export async function adminUploadMedia(file: File): Promise<{ url: string; type: string; path?: string }> {
   if (!supabase) return localAdminUploadMedia(file);
   await requireStaff();
-  const allowed = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'];
-  if (!allowed.includes(file.type)) throw new Error('Use JPG, PNG, WEBP, GIF, MP4 or WEBM files.');
-  if (file.size > 25 * 1024 * 1024) throw new Error('File must be 25 MB or smaller.');
+  const allowed = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/plain'];
+  if (!allowed.includes(file.type)) throw new Error('Use JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX or TXT files.');
+  if (file.size > 25 * 1024 * 1024) throw new Error('Each file must be 25 MB or smaller.');
   const extension = file.name.split('.').pop()?.toLowerCase() || 'bin';
   const path = `${crypto.randomUUID()}.${extension}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
   if (error) throw error;
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-  return { url: data.publicUrl, type: file.type.startsWith('video/') ? 'video' : 'image', path };
+  const type = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'document';
+  return { url: data.publicUrl, type, path };
 }
 
 export async function adminSaveMessage(payload: { title: string; body: string; mediaUrl?: string; mediaType?: string }): Promise<ChapterContent> {
