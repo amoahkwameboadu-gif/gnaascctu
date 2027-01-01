@@ -20,13 +20,14 @@ export const asset = (path: string) => `${ASSET_BASE}${path}`;
 export const LOGO_SRC = asset('gnasscctulogo.png');
 export const LOGO_ALT = 'GNAAS CCTU Chapter logo';
 
-/* ---------- Header navigation (5 links max, per the nav brief) ---------- */
+/* ---------- Header navigation ---------- */
 export const NAV_LINKS = [
   { href: '#about', label: 'About Us' },
   { href: '#ministries', label: 'Ministries' },
   { href: '#media', label: 'Media' },
   { href: '#live', label: 'Live' },
   { href: '#give', label: 'Give' },
+  { href: '#/members', label: 'Members' },
 ];
 
 /* ---------- Hero: public-domain pioneer portraits (Wikimedia Commons) ---------- */
