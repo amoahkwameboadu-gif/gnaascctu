@@ -146,7 +146,7 @@ export default function Media({ updates, slideshowImages }: { updates: MediaUpda
 
         {/* Reels horizontal scroll (YouTube Shorts style) */}
         <div className="reels-row" id="media-updates-list" tabIndex={0} aria-label="Community reels, scroll horizontally">
-          {published.length ? published.map((update) => <PublishedReel key={update.id ?? update.mediaUrl} update={update} />) : <StaticReels slideshowImages={slideshowImages} />}
+          {published.length ? <><article className="reel-card" id="event-highlights-reel"><Slideshow images={slideshowImages} /><div className="reel-info"><h3>Event Highlights</h3><span>Recent chapter events and activities</span></div></article>{published.map((update) => <PublishedReel key={update.id ?? update.mediaUrl} update={update} />)}</> : <StaticReels slideshowImages={slideshowImages} />}
         </div>
       </div>
     </section>
