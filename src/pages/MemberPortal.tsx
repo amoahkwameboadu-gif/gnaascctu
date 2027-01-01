@@ -8,7 +8,7 @@ const avatarUrl = (path: string | null) => path && supabase ? supabase.storage.f
 export default function MemberPortal() {
   const [user,setUser] = useState<User|null>(null);
   const [profile,setProfile] = useState<Profile|null>(null);
-  const [approved,setApproved] = useState<Profile[]>([]);
+  const [pendingEmail,setPendingEmail] = useState('');
   const [mode,setMode] = useState<'login'|'register'>('register');
   const [email,setEmail] = useState(''); const [password,setPassword] = useState('');
   const [fullName,setFullName] = useState(''); const [phone,setPhone] = useState('');
@@ -27,7 +27,6 @@ export default function MemberPortal() {
     let alive=true;
     supabase.auth.getSession().then(async ({data})=>{ if(!alive)return; const current=data.session?.user??null; setUser(current); if(current) await loadProfile(current); });
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{ setUser(session?.user??null); if(session?.user) window.setTimeout(()=>{ if(alive) void loadProfile(session.user); },0); else setProfile(null); });
-    supabase.from('approved_member_directory').select('*').order('full_name').then(({data})=>{if(alive)setApproved((data??[]) as Profile[])});
     return ()=>{alive=false;subscription.unsubscribe();};
   },[]);
 
@@ -35,16 +34,21 @@ export default function MemberPortal() {
     event.preventDefault(); if(!supabase)return; setBusy(true);setMessage('');
     try {
       if(mode==='register') {
-        const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+        const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin+window.location.pathname+'#/members'}});
         if(error)throw error;
         if(data.session?.user){setUser(data.session.user);await loadProfile(data.session.user);setMessage('Account created. Complete your profile and submit it for approval.');}
-        else setMessage('Account created. Check your email to confirm your address, then return here to sign in.');
+        else { setPendingEmail(email); setMessage('Your account request was received. Check your inbox and spam folder for the GNAAS CCTU confirmation email. Confirm your email before signing in.'); }
       } else {
         const {data,error}=await supabase.auth.signInWithPassword({email,password}); if(error)throw error;
         setUser(data.user); await loadProfile(data.user);
       }
     } catch(e){setMessage(e instanceof Error?e.message:String(e));} finally{setBusy(false);}
   }
+  async function resendConfirmation() {
+    if(!supabase||!pendingEmail)return; setBusy(true);setMessage('');
+    try { const {error}=await supabase.auth.resend({type:'signup',email:pendingEmail,options:{emailRedirectTo:window.location.origin+window.location.pathname+'#/members'}}); if(error)throw error; setMessage('A new confirmation email has been requested. Check your inbox and spam folder. If it still does not arrive, the chapter administrator must configure the project email service.'); } catch(e) { setMessage(e instanceof Error?e.message:String(e)); } finally { setBusy(false); }
+  }
+
   async function saveProfile(event: FormEvent) {
     event.preventDefault(); if(!supabase||!user)return; setBusy(true);setMessage('');
     try {
@@ -88,6 +92,7 @@ export default function MemberPortal() {
       </form>
     </section>}
     {message&&<p className="member-message" role="status">{message}</p>}
-    <section className="member-directory"><p className="eyebrow">COMMUNITY</p><h2>Approved members</h2><p>Only profiles approved by the chapter administrators are shown here.</p><div className="member-grid">{approved.map(person=><article className="member-person" key={person.user_id}>{avatarUrl(person.avatar_path)?<img src={avatarUrl(person.avatar_path)} alt=""/>:<div className="member-avatar-placeholder">G</div>}<div><strong>{person.full_name}</strong><span>{person.ministry||'GNAAS CCTU Member'}</span><small>{person.church_name}</small></div></article>)}</div>{!approved.length&&<p className="member-muted">No approved member profiles to display yet.</p>}</section>
+    {!user&&pendingEmail&&<section className="member-card"><h2>Confirm your email</h2><p>Confirmation sent to <strong>{pendingEmail}</strong>.</p><button className="btn btn-primary" type="button" disabled={busy} onClick={resendConfirmation}>{busy?'Sending…':'Resend confirmation email'}</button></section>}
+
   </div></main>;
 }
