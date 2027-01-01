@@ -32,11 +32,11 @@ export default function Home() {
         <LatestMessage message={content?.latestMessage ?? null} />
         <Schedule />
         <About />
-        <Ministries />
-        <Media updates={content?.mediaUpdates ?? null} />
+        <Ministries media={content?.ministryMedia ?? []} />
+        <Media updates={content?.mediaUpdates ?? null} slideshowImages={content?.slideshowImages ?? []} />
         <LiveHub />
         <Events events={content?.events ?? null} />
-        <Team />
+        <Team executives={content?.executives ?? []} />
         <PrayerWall />
         <Give />
         <Alumni />
