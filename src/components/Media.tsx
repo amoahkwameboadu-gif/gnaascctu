@@ -1,6 +1,6 @@
 import type { ImgHTMLAttributes, SyntheticEvent } from 'react';
 import { CHURCH_DUES_REEL, PRAYER_MEETING_REEL } from '../data/site';
-import type { MediaUpdate } from '../lib/content';
+import type { MediaUpdate, SlideshowImage } from '../lib/content';
 import Slideshow from './Slideshow';
 
 /** <img> that swaps to a backup URL once if the primary file fails to load. */
@@ -17,12 +17,12 @@ function FallbackImg({ fallback, ...props }: ImgHTMLAttributes<HTMLImageElement>
 const playIconStyle = { width: 48, height: 48 };
 
 /** The authored reels shown when there are no published media updates. */
-function StaticReels() {
+function StaticReels({ slideshowImages }: { slideshowImages?: SlideshowImage[] }) {
   return (
     <>
       {/* Reel 1: Event Highlights Slideshow */}
       <article className="reel-card" id="event-highlights-reel">
-        <Slideshow />
+        <Slideshow images={slideshowImages} />
         <div className="reel-info">
           <h3>Event Highlights</h3>
           <span>Recent chapter events and activities</span>
@@ -128,7 +128,7 @@ function PublishedReel({ update }: { update: MediaUpdate }) {
 }
 
 /* ============================= MEDIA (reels row) ============================= */
-export default function Media({ updates }: { updates: MediaUpdate[] | null }) {
+export default function Media({ updates, slideshowImages }: { updates: MediaUpdate[] | null; slideshowImages?: SlideshowImage[] }) {
   // Keep the authored reels when records are missing, malformed or unsupported.
   const published = (updates ?? []).filter(
     (update) =>
@@ -146,7 +146,7 @@ export default function Media({ updates }: { updates: MediaUpdate[] | null }) {
 
         {/* Reels horizontal scroll (YouTube Shorts style) */}
         <div className="reels-row" id="media-updates-list" tabIndex={0} aria-label="Community reels, scroll horizontally">
-          {published.length ? published.map((update) => <PublishedReel key={update.id ?? update.mediaUrl} update={update} />) : <StaticReels />}
+          {published.length ? published.map((update) => <PublishedReel key={update.id ?? update.mediaUrl} update={update} />) : <StaticReels slideshowImages={slideshowImages} />}
         </div>
       </div>
     </section>
