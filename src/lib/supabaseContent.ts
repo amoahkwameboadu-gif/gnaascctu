@@ -15,6 +15,8 @@ import {
 } from './content';
 import { supabase } from './supabase';
 
+export type { ChapterContent, ChapterEvent, MediaUpdate, ContentMode } from './content';
+
 type ModeInfo = ReturnType<typeof localGetModeInfo>;
 const BUCKET = 'chapter-media';
 
@@ -108,9 +110,10 @@ export async function adminSaveMessage(payload: { title: string; body: string; m
   if (!supabase) return localAdminSaveMessage(payload);
   const user = await requireStaff();
   const mediaPath = payload.mediaUrl?.split('/').pop() ?? null;
+  const { data: existing } = await supabase.from('latest_messages').select('media_path, media_type').eq('id', 'current').maybeSingle();
   const { error } = await supabase.from('latest_messages').upsert({
     id: 'current', title: payload.title, body: payload.body,
-    media_path: mediaPath, media_type: payload.mediaType ?? null,
+    media_path: mediaPath ?? existing?.media_path ?? null, media_type: payload.mediaType ?? existing?.media_type ?? null,
     is_published: true, updated_by: user.id, updated_at: new Date().toISOString(),
   });
   if (error) throw error;
