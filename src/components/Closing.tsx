@@ -54,6 +54,7 @@ export function Alumni() {
 
 /* ============================= FOOTER ============================= */
 export function Footer() {
+  const logoSrc = useSiteLogo();
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
@@ -78,7 +79,6 @@ export function Footer() {
           <a className="whatsapp-footer-link" href={COMMUNITY_WHATSAPP} target="_blank" rel="noopener noreferrer">
             GNAAS CCTU COMMUNITY
           </a>
-          <a href={ADMIN_ROUTE}>Admin portal</a>
         </div>
       </div>
       {/* Keeps the copyright year correct forever, without editing by hand. */}
