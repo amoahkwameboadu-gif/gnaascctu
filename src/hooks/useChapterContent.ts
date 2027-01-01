@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchPublicContent, subscribeToContentChanges, type ChapterContent } from '../lib/content';
+import { fetchPublicContent, subscribeToContentChanges, type ChapterContent } from '../lib/supabaseContent';
 
 /* ---------- Dynamic Content Loading (Vercel API) ---------- */
 // Fetches latest content from the public API and updates the page dynamically.
