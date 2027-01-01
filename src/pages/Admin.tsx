@@ -207,6 +207,9 @@ export default function Admin() {
     'message-form': { 'message-title': messageTitle, 'message-body': messageBody },
     'media-update-form': { 'media-update-title': mediaTitle, 'media-update-body': mediaBody },
     'event-form': { 'event-title': eventTitle, 'event-description': eventDescription },
+    'executive-form': {},
+    'slideshow-form': {},
+    'ministry-form': {},
   };
 
   const field =
