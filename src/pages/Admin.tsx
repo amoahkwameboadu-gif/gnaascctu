@@ -36,6 +36,7 @@ import {
 } from '../lib/supabaseContent';
 import { eventDateLabel } from '../lib/eventDate';
 import MembershipManager from '../admin/MembershipManager';
+import MessageAssistant from '../admin/MessageAssistant';
 
 const SITE_TITLE = 'GNAAS CCTU Chapter | Ghana National Association of Adventist Students';
 const ADMIN_TITLE = 'GNAAS CCTU | Admin';
@@ -86,7 +87,7 @@ export default function Admin() {
   const [executives, setExecutives] = useState<ChapterExecutive[]>([]);
   const [slideshowImages, setSlideshowImages] = useState<SlideshowImage[]>([]);
   const [ministryMedia, setMinistryMedia] = useState<MinistryMedia[]>([]);
-  const [activeTab, setActiveTab] = useState<'overview' | 'message' | 'events' | 'media' | 'branding' | 'executives' | 'slideshow' | 'ministries' | 'members'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'message' | 'events' | 'media' | 'branding' | 'executives' | 'slideshow' | 'ministries' | 'members' | 'assistant'>('overview');
   const [logoPreview, setLogoPreview] = useState('');
   const [savingLogo, setSavingLogo] = useState(false);
   const logoFileRef = useRef<HTMLInputElement>(null);
@@ -443,7 +444,7 @@ export default function Admin() {
           {([
             ['overview', 'Overview', '▦'], ['message', 'Messages', '✎'], ['events', 'Events', '◷'],
             ['media', 'Media updates', '▣'], ['slideshow', 'Slideshow', '▤'], ['executives', 'Executives', '♙'],
-            ['ministries', 'Get Involved', '✚'], ['members', 'Membership', '♙'], ['branding', 'Site branding', '◈'],
+            ['ministries', 'Get Involved', '✚'], ['members', 'Membership', '♙'], ['assistant', 'Message assistant', '✉'], ['branding', 'Site branding', '◈'],
           ] as const).map(([id, label, icon]) => (
             <button key={id} type="button" className={activeTab === id ? 'active' : ''} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>
               <span aria-hidden="true">{icon}</span>{label}
@@ -671,6 +672,7 @@ export default function Admin() {
           </div>
 
           <div hidden={activeTab !== 'members'}><MembershipManager /></div>
+          <div hidden={activeTab !== 'assistant'}><MessageAssistant /></div>
 
           <div className="branding-panel" hidden={activeTab !== 'branding'}>
             <header className="panel-header"><div><h2>Website identity</h2><span className="panel-hint">Upload the official logo used across the public website.</span></div></header>
