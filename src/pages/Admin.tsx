@@ -21,7 +21,7 @@ import {
   type ChapterEvent,
   type ContentMode,
   type MediaUpdate,
-} from '../lib/content';
+} from '../lib/supabaseContent';
 import { eventDateLabel } from '../lib/eventDate';
 
 const SITE_TITLE = 'GNAAS CCTU Chapter | Ghana National Association of Adventist Students';
