@@ -704,3 +704,15 @@
   .overview-mark { width: 54px; height: 54px; font-size: 1.8rem; }
   .branding-preview { align-items: flex-start; }
 }
+
+
+.member-admin-filters { display:flex; flex-wrap:wrap; gap:.4rem; margin:1rem 0; }
+.member-review-card { display:flex; align-items:flex-start; gap:1rem; padding:1rem; background:var(--paper); border:1px solid var(--line); border-radius:10px; }
+.member-review-card>img,.member-review-card>.member-avatar-placeholder { width:76px; height:76px; }
+.member-review-info { display:grid; gap:.25rem; flex:1; min-width:0; }
+.member-review-info span,.member-review-info small,.member-review-info p { color:var(--muted); font-size:.85rem; }
+.member-status-tag { width:max-content; padding:.2rem .6rem; border-radius:999px; text-transform:capitalize; background:#e5e7eb; color:#374151; font-size:.75rem; }
+.member-status-tag.approved { background:#dcfce7; color:#166534; }
+.member-status-tag.rejected { background:#fee2e2; color:#991b1b; }
+.member-review-actions { display:flex; flex-direction:column; gap:.5rem; }
+@media(max-width:640px){.member-review-card{flex-wrap:wrap}.member-review-actions{width:100%;flex-direction:row}}
