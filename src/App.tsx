@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Admin from './pages/Admin';
 import AdminGate from './admin/AdminGate';
 import Home from './pages/Home';
+import MemberPortal from './pages/MemberPortal';
 
 /*
  * Tiny hash router.
@@ -9,9 +10,9 @@ import Home from './pages/Home';
  *   anything else      -> Public site (section anchors like #about keep working)
  * Hash routing works on any static host, including a single-file build.
  */
-type Route = 'home' | 'admin';
+type Route = 'home' | 'admin' | 'members';
 
-const getRoute = (): Route => (window.location.hash.startsWith('#/admin') ? 'admin' : 'home');
+const getRoute = (): Route => window.location.hash.startsWith('#/admin') ? 'admin' : window.location.hash.startsWith('#/members') ? 'members' : 'home';
 
 export default function App() {
   const [route, setRoute] = useState<Route>(getRoute);
@@ -38,5 +39,5 @@ export default function App() {
     firstRender.current = false;
   }, [route]);
 
-  return route === 'admin' ? <AdminGate><Admin /></AdminGate> : <Home />;
+  return route === 'admin' ? <AdminGate><Admin /></AdminGate> : route === 'members' ? <MemberPortal /> : <Home />;
 }
