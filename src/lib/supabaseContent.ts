@@ -290,6 +290,28 @@ export async function adminAddSlideshowImage(payload: { title: string; caption?:
   return readContent();
 }
 
+export async function adminUpdateSlideshowImage(payload: { id: string; title: string; caption?: string; file?: File | null }) {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const user = await requireStaff();
+  const { data: existing, error: readError } = await supabase.from('chapter_slideshow').select('image_path').eq('id', payload.id).maybeSingle();
+  if (readError) throw readError;
+  let imagePath = existing?.image_path;
+  if (payload.file) {
+    if (!payload.file.type.startsWith('image/')) throw new Error('Choose an image for the slideshow.');
+    const uploaded = await adminUploadMedia(payload.file);
+    imagePath = uploaded.path;
+  }
+  const { error } = await supabase.from('chapter_slideshow').update({
+    title: payload.title.trim() || 'Event highlight', caption: payload.caption ?? '',
+    image_path: imagePath, updated_at: new Date().toISOString(), created_by: user.id,
+  }).eq('id', payload.id);
+  if (error) throw error;
+  if (payload.file && existing?.image_path && existing.image_path !== imagePath) {
+    await supabase.storage.from(BUCKET).remove([existing.image_path]);
+  }
+  return readContent();
+}
+
 export async function adminDeleteSlideshowImage(id: string) {
   if (!supabase) throw new Error('Supabase is not configured.');
   await requireStaff();
