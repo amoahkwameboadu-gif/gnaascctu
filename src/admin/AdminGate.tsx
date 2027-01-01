@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, supabaseConfigured } from '../lib/supabase';
 
-type Props = { children: React.ReactNode };
+type Props = { children: ReactNode };
 
 export default function AdminGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
@@ -66,5 +66,5 @@ export default function AdminGate({ children }: Props) {
       </section>
     </main>
   );
-  return <>{children}</>;
+  return <><div style={{ display: 'flex', justifyContent: 'flex-end', padding: '8px 20px' }}><button type="button" onClick={() => supabase?.auth.signOut()}>Sign out</button></div>{children}</>;
 }
