@@ -20,7 +20,7 @@ export default function Slideshow({ images = [] }: { images?: SlideshowImage[] }
   return (
     <div className="reel-thumb slideshow-container" aria-label="Event Highlights slideshow" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="slideshow-track" id="slideshow-track" style={{ transform: `translateX(${-currentSlide * 100}%)` }}>
-        {slides.map((slide, index) => <div className="slideshow-slide" key={slide.id}><img src={slide.src} alt={slide.title || `Event Highlight ${index + 1}`} loading="lazy" /></div>)}
+        {slides.map((slide, index) => <div className="slideshow-slide" key={slide.id}><img src={slide.src} alt={slide.title || `Event Highlight ${index + 1}`} loading="lazy" />{slide.caption && <span className="slideshow-caption">{slide.caption}</span>}</div>)}
       </div>
       {total > 1 && <div className="slideshow-indicators" id="slideshow-indicators" aria-label="Slide indicators">
         {slides.map((slide, index) => <button key={slide.id} className={`slideshow-indicator${index === currentSlide ? ' active' : ''}`} aria-label={`Go to slide ${index + 1}`} aria-pressed={index === currentSlide} onClick={() => goToSlide(index)} />)}
