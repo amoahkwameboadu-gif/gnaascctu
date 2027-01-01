@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MINISTRIES } from '../data/site';
 import type { MinistryMedia } from '../lib/content';
 
@@ -9,10 +9,17 @@ type DetailTab = 'overview' | 'photos' | 'videos';
 export default function Ministries({ media = [] }: { media?: MinistryMedia[] }) {
   const [selected, setSelected] = useState<MinistryKey | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>('overview');
+  const [photoIndex, setPhotoIndex] = useState(0);
   const active = selected ? MINISTRIES[KEYS.indexOf(selected)] : null;
   const items = useMemo(() => media.filter((item) => item.ministryKey === selected), [media, selected]);
   const photos = items.filter((item) => item.mediaType === 'image');
   const videos = items.filter((item) => item.mediaType === 'video');
+  useEffect(() => { setPhotoIndex(0); }, [selected]);
+  useEffect(() => {
+    if (detailTab !== 'photos' || photos.length < 2) return;
+    const timer = window.setInterval(() => setPhotoIndex((index) => (index + 1) % photos.length), 4500);
+    return () => window.clearInterval(timer);
+  }, [detailTab, photos.length]);
 
   const openMinistry = (key: MinistryKey) => {
     setSelected(key);
@@ -61,9 +68,15 @@ export default function Ministries({ media = [] }: { media?: MinistryMedia[] }) 
               <div className="ministry-gallery">
                 {(detailTab === 'photos' ? photos : videos).length === 0 ? (
                   <div className="ministry-empty"><strong>No {detailTab} have been published yet.</strong><p>Check back soon for updates from the {active.title} ministry.</p></div>
-                ) : (detailTab === 'photos' ? photos : videos).map((item) => (
+                ) : detailTab === 'photos' ? (
+                  <article className="ministry-photo-slideshow">
+                    <img src={photos[photoIndex]?.mediaUrl} alt={photos[photoIndex]?.title || active.title} />
+                    <div className="ministry-photo-caption"><div><strong>{photos[photoIndex]?.title}</strong><p>{photos[photoIndex]?.description}</p></div><span>{photoIndex + 1} / {photos.length}</span></div>
+                    {photos.length > 1 && <div className="ministry-photo-controls"><button type="button" aria-label="Previous photo" onClick={() => setPhotoIndex((index) => (index - 1 + photos.length) % photos.length)}>← Previous</button><button type="button" aria-label="Next photo" onClick={() => setPhotoIndex((index) => (index + 1) % photos.length)}>Next →</button></div>}
+                  </article>
+                ) : videos.map((item) => (
                   <article className="ministry-media-card" key={item.id}>
-                    {item.mediaType === 'video' ? <video src={item.mediaUrl} controls preload="metadata" /> : <img src={item.mediaUrl} alt={item.title} loading="lazy" />}
+                    <video src={item.mediaUrl} controls preload="metadata" />
                     <div><h4>{item.title}</h4>{item.description && <p>{item.description}</p>}</div>
                   </article>
                 ))}
