@@ -16,6 +16,7 @@ import {
   adminLoadContent,
   adminSaveMessage,
   adminSaveSiteLogo,
+  fetchSiteBranding,
   adminUploadMedia,
   getModeInfo,
   type ChapterContent,
@@ -131,6 +132,8 @@ export default function Admin() {
     (async () => {
       try {
         const { data, info } = await adminLoadContent();
+        const branding = await fetchSiteBranding().catch(() => ({}));
+        if (branding.logoUrl) setLogoPreview(branding.logoUrl);
         applyContent(data);
         setMode(info.mode);
 
