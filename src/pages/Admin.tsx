@@ -358,12 +358,19 @@ export default function Admin() {
   const handleMinistrySubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     submitWith('ministry-form', async () => {
-      const file = ministryFileRef.current?.files?.[0];
-      if (!file) throw new Error('Choose a photo or video.');
-      const data = await adminAddMinistryMedia({ ministryKey, title: ministryTitle, description: ministryDescription, file });
-      applyContent(data); setMinistryTitle(''); setMinistryDescription('');
+      const files = Array.from(ministryFileRef.current?.files ?? []);
+      if (!files.length) throw new Error('Choose at least one file.');
+      const tooLarge = files.find((file) => file.size > 25 * 1024 * 1024);
+      if (tooLarge) throw new Error(`${tooLarge.name} is larger than 25 MB. Each file must be 25 MB or smaller.`);
+      let latestData: ChapterContent | undefined;
+      for (const file of files) {
+        const title = files.length === 1 && ministryTitle.trim() ? ministryTitle.trim() : file.name.replace(/\.[^.]+$/, '');
+        latestData = await adminAddMinistryMedia({ ministryKey, title, description: ministryDescription, file });
+      }
+      if (latestData) applyContent(latestData);
+      setMinistryTitle(''); setMinistryDescription('');
       if (ministryFileRef.current) ministryFileRef.current.value = '';
-      showToast('Ministry update published', 'success');
+      showToast(`${files.length} file${files.length === 1 ? '' : 's'} published to ${MINISTRY_OPTIONS.find((item) => item.value === ministryKey)?.label}.`, 'success');
     });
   };
 
@@ -645,8 +652,8 @@ export default function Admin() {
                 <div className="form-group"><label htmlFor="ministry-title">Title *</label><input id="ministry-title" required maxLength={160} value={ministryTitle} onChange={e => setMinistryTitle(e.target.value)} placeholder="Activity or programme title" /></div>
               </div>
               <div className="form-group"><label htmlFor="ministry-description">Short description</label><textarea id="ministry-description" rows={3} maxLength={1000} value={ministryDescription} onChange={e => setMinistryDescription(e.target.value)} placeholder="Describe what is happening…" /></div>
-              <div className="form-group"><label htmlFor="ministry-file">Photo or video *</label><input ref={ministryFileRef} id="ministry-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" required /><p className="field-hint">Images or MP4 / WEBM videos. Maximum 25 MB.</p></div>
-              <button className="admin-primary" type="submit" disabled={loadingForm === 'ministry-form'}>{loadingForm === 'ministry-form' ? 'Uploading…' : 'Publish ministry update'}</button>
+              <div className="form-group"><label htmlFor="ministry-file">Upload files *</label><input ref={ministryFileRef} id="ministry-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" multiple required /><p className="field-hint">Select several photos, videos or documents at once. Supports JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, Word, PowerPoint, Excel and TXT. Maximum 25 MB per file.</p></div>
+              <button className="admin-primary" type="submit" disabled={loadingForm === 'ministry-form'}>{loadingForm === 'ministry-form' ? 'Uploading files…' : 'Publish selected files'}</button>
             </form>
             <div className="admin-list">{ministryMedia.map(item => <article className="admin-event" key={item.id}><div className="event-info"><strong>{item.title}</strong><span className="event-category">{MINISTRY_OPTIONS.find(option => option.value === item.ministryKey)?.label || item.ministryKey}</span><span className="event-category">{item.mediaType}</span></div><button type="button" className="delete-btn" title="Delete ministry media" onClick={() => handleMinistryDelete(item)}>🗑</button></article>)}</div>
           </div>
