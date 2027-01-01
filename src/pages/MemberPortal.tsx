@@ -5,6 +5,9 @@ import { supabase } from '../lib/supabase';
 type Profile = { user_id: string; full_name: string; phone: string; church_name: string; ministry: string; bio: string; avatar_path: string | null; status: 'pending'|'approved'|'rejected'; admin_note?: string | null };
 const avatarUrl = (path: string | null) => path && supabase ? supabase.storage.from('member-avatars').getPublicUrl(path).data.publicUrl : '';
 
+// Always send auth confirmation links to the live website, never the local development server.
+const MEMBER_REDIRECT_URL = 'https://gnaascctu.vercel.app/#/members';
+
 export default function MemberPortal() {
   const [user,setUser] = useState<User|null>(null);
   const [profile,setProfile] = useState<Profile|null>(null);
@@ -34,7 +37,7 @@ export default function MemberPortal() {
     event.preventDefault(); if(!supabase)return; setBusy(true);setMessage('');
     try {
       if(mode==='register') {
-        const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin+window.location.pathname+'#/members'}});
+        const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:MEMBER_REDIRECT_URL}});
         if(error)throw error;
         if(data.session?.user){setUser(data.session.user);await loadProfile(data.session.user);setMessage('Account created. Complete your profile and submit it for approval.');}
         else { setPendingEmail(email); setMessage('Your account request was received. Check your inbox and spam folder for the GNAAS CCTU confirmation email. Confirm your email before signing in.'); }
@@ -46,7 +49,7 @@ export default function MemberPortal() {
   }
   async function resendConfirmation() {
     if(!supabase||!pendingEmail)return; setBusy(true);setMessage('');
-    try { const {error}=await supabase.auth.resend({type:'signup',email:pendingEmail,options:{emailRedirectTo:window.location.origin+window.location.pathname+'#/members'}}); if(error)throw error; setMessage('A new confirmation email has been requested. Check your inbox and spam folder. If it still does not arrive, the chapter administrator must configure the project email service.'); } catch(e) { setMessage(e instanceof Error?e.message:String(e)); } finally { setBusy(false); }
+    try { const {error}=await supabase.auth.resend({type:'signup',email:pendingEmail,options:{emailRedirectTo:MEMBER_REDIRECT_URL}}); if(error)throw error; setMessage('A new confirmation email has been requested. Check your inbox and spam folder. If it still does not arrive, the chapter administrator must configure the project email service.'); } catch(e) { setMessage(e instanceof Error?e.message:String(e)); } finally { setBusy(false); }
   }
 
   async function saveProfile(event: FormEvent) {
