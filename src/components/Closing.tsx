@@ -5,7 +5,6 @@ import {
   FOOTER_QUICK_LINKS,
   GIVE_OPTIONS,
   LOGO_ALT,
-  LOGO_SRC,
 } from '../data/site';
 import { useSiteLogo } from '../hooks/useSiteLogo';
 
