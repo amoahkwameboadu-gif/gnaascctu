@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { LOGO_ALT, LOGO_SRC, NAV_LINKS } from '../data/site';
+import { LOGO_ALT, NAV_LINKS } from '../data/site';
+import { useSiteLogo } from '../hooks/useSiteLogo';
 import { useTheme } from '../hooks/useTheme';
 
 /* ============================= HEADER / NAV ============================= */
 // position: sticky keeps this bar visible as the visitor scrolls down the page
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
+  const logoSrc = useSiteLogo();
   const [navOpen, setNavOpen] = useState(false);
   const [shadow, setShadow] = useState<string>();
 
@@ -23,7 +25,7 @@ export default function Header() {
     <header className="site-header" id="site-header" style={shadow ? { boxShadow: shadow } : undefined}>
       <div className="nav-inner">
         <a href="#home" className="brand">
-          <img className="brand-logo" src={LOGO_SRC} alt={LOGO_ALT} />
+          <img className="brand-logo" src={logoSrc} alt={LOGO_ALT} />
           <span className="brand-name">GNAAS <span>CCTU</span></span>
         </a>
 
