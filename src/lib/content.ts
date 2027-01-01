@@ -52,7 +52,7 @@ export type MediaUpdate = {
 
 export type ChapterExecutive = { id: string; name: string; role: string; bio?: string; photoUrl?: string; groupName: string; sortOrder: number };
 export type SlideshowImage = { id: string; title: string; caption?: string; imageUrl: string; sortOrder: number };
-export type MinistryMedia = { id: string; ministryKey: string; title: string; description?: string; mediaUrl: string; mediaType: 'image' | 'video' | 'document'; sortOrder: number };
+export type MinistryMedia = { id: string; ministryKey: string; title: string; albumTitle?: string; description?: string; mediaUrl: string; mediaType: 'image' | 'video' | 'document'; sortOrder: number };
 
 export type ChapterContent = {
   latestMessage: LatestMessage | null;
