@@ -50,10 +50,17 @@ export type MediaUpdate = {
   createdAt?: string;
 };
 
+export type ChapterExecutive = { id: string; name: string; role: string; bio?: string; photoUrl?: string; groupName: string; sortOrder: number };
+export type SlideshowImage = { id: string; title: string; caption?: string; imageUrl: string; sortOrder: number };
+export type MinistryMedia = { id: string; ministryKey: string; title: string; description?: string; mediaUrl: string; mediaType: 'image' | 'video'; sortOrder: number };
+
 export type ChapterContent = {
   latestMessage: LatestMessage | null;
   events: ChapterEvent[];
   mediaUpdates: MediaUpdate[];
+  executives?: ChapterExecutive[];
+  slideshowImages?: SlideshowImage[];
+  ministryMedia?: MinistryMedia[];
 };
 
 export type ContentMode = 'api' | 'local';
@@ -72,7 +79,7 @@ const CONTENT_KEY = 'content';
 const MEDIA_PREFIX = 'local-media:';
 const CHANNEL_NAME = 'gnaas-cctu-content';
 
-export const emptyContent = (): ChapterContent => ({ latestMessage: null, events: [], mediaUpdates: [] });
+export const emptyContent = (): ChapterContent => ({ latestMessage: null, events: [], mediaUpdates: [], executives: [], slideshowImages: [], ministryMedia: [] });
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -84,6 +91,9 @@ function normalize(data: Partial<ChapterContent> | null | undefined): ChapterCon
     latestMessage: data?.latestMessage ?? null,
     events: Array.isArray(data?.events) ? data!.events : [],
     mediaUpdates: Array.isArray(data?.mediaUpdates) ? data!.mediaUpdates : [],
+    executives: Array.isArray(data?.executives) ? data!.executives : [],
+    slideshowImages: Array.isArray(data?.slideshowImages) ? data!.slideshowImages : [],
+    ministryMedia: Array.isArray(data?.ministryMedia) ? data!.ministryMedia : [],
   };
 }
 
@@ -183,6 +193,9 @@ function seedContent(): ChapterContent {
     latestMessage: null,
     events: STATIC_EVENTS.map((event) => ({ ...event, id: `seed-${event.id}` })),
     mediaUpdates: [],
+    executives: [],
+    slideshowImages: [],
+    ministryMedia: [],
   };
 }
 

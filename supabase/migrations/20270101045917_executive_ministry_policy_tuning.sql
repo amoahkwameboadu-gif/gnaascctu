@@ -1,0 +1,12 @@
+drop policy if exists "Staff can manage executives" on public.chapter_executives;
+drop policy if exists "Staff can manage slideshow" on public.chapter_slideshow;
+drop policy if exists "Staff can manage ministry media" on public.ministry_media;
+create policy "Staff can insert executives" on public.chapter_executives for insert to authenticated with check ((select public.is_chapter_staff()));
+create policy "Staff can update executives" on public.chapter_executives for update to authenticated using ((select public.is_chapter_staff())) with check ((select public.is_chapter_staff()));
+create policy "Staff can delete executives" on public.chapter_executives for delete to authenticated using ((select public.is_chapter_staff()));
+create policy "Staff can insert slideshow" on public.chapter_slideshow for insert to authenticated with check ((select public.is_chapter_staff()));
+create policy "Staff can update slideshow" on public.chapter_slideshow for update to authenticated using ((select public.is_chapter_staff())) with check ((select public.is_chapter_staff()));
+create policy "Staff can delete slideshow" on public.chapter_slideshow for delete to authenticated using ((select public.is_chapter_staff()));
+create policy "Staff can insert ministry media" on public.ministry_media for insert to authenticated with check ((select public.is_chapter_staff()));
+create policy "Staff can update ministry media" on public.ministry_media for update to authenticated using ((select public.is_chapter_staff())) with check ((select public.is_chapter_staff()));
+create policy "Staff can delete ministry media" on public.ministry_media for delete to authenticated using ((select public.is_chapter_staff()));

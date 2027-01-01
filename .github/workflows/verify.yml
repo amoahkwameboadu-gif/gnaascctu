@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/supabase-cms-foundation
+      - feat/executives-ministries-media
   pull_request:
     branches:
       - main
