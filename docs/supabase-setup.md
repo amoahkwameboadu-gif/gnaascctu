@@ -13,7 +13,8 @@ Use the publishable key only. Never add a Supabase secret or service-role key to
 
 ## First staff account
 
-1. In Supabase Dashboard → Authentication → Users, create/invite the first staff user. Public sign-up is not used by this website.
+1. In Supabase Dashboard → Authentication → Settings, disable public sign-ups. Staff accounts are created or invited by an authorized project administrator only.
+2. In Supabase Dashboard → Authentication → Users, create/invite the first staff user.
 2. Copy that user's UUID.
 3. In SQL Editor, grant the owner role (replace the UUID):
 
