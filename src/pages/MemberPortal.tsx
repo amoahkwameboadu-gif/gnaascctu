@@ -27,7 +27,7 @@ export default function MemberPortal() {
     let alive=true;
     supabase.auth.getSession().then(async ({data})=>{ if(!alive)return; const current=data.session?.user??null; setUser(current); if(current) await loadProfile(current); });
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{ setUser(session?.user??null); if(session?.user) window.setTimeout(()=>{ if(alive) void loadProfile(session.user); },0); else setProfile(null); });
-    supabase.from('member_profiles').select('user_id,full_name,church_name,ministry,bio,avatar_path,status').eq('status','approved').order('full_name').then(({data})=>{if(alive)setApproved((data??[]) as Profile[])});
+    supabase.from('approved_member_directory').select('*').order('full_name').then(({data})=>{if(alive)setApproved((data??[]) as Profile[])});
     return ()=>{alive=false;subscription.unsubscribe();};
   },[]);
 
