@@ -68,7 +68,7 @@ async function readContent(): Promise<ChapterContent> {
   const data = mapContent(latest.data, events.data ?? [], media.data ?? []);
   data.executives = (executives.data ?? []).map((row): ChapterExecutive => ({
     id: row.id, name: row.name, role: row.role, bio: row.bio ?? '',
-    photoUrl: publicMediaUrl(row.photo_path), groupName: row.group_name, sortOrder: row.sort_order,
+    photoUrl: row.photo_url || publicMediaUrl(row.photo_path), groupName: row.group_name, sortOrder: row.sort_order,
   }));
   data.slideshowImages = (slides.data ?? []).map((row): SlideshowImage => ({
     id: row.id, title: row.title, caption: row.caption ?? '',
@@ -250,12 +250,19 @@ export async function adminSaveExecutive(payload: { id?: string; name: string; r
     group_name: payload.groupName || 'Executive Team', sort_order: payload.sortOrder ?? 0,
     is_published: true, updated_at: new Date().toISOString(), created_by: user.id,
   };
-  if (photoPath) record.photo_path = photoPath;
+  if (photoPath) { record.photo_path = photoPath; record.photo_url = null; }
+  let oldPhotoPath: string | null = null;
+  if (payload.id && photoPath) {
+    const { data: existing, error: readError } = await supabase.from('chapter_executives').select('photo_path').eq('id', payload.id).maybeSingle();
+    if (readError) throw readError;
+    oldPhotoPath = existing?.photo_path ?? null;
+  }
   const query = payload.id
     ? supabase.from('chapter_executives').update(record).eq('id', payload.id)
     : supabase.from('chapter_executives').insert(record);
   const { error } = await query;
   if (error) throw error;
+  if (oldPhotoPath && oldPhotoPath !== photoPath) await supabase.storage.from(BUCKET).remove([oldPhotoPath]);
   return readContent();
 }
 
