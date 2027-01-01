@@ -7,6 +7,7 @@ import {
   LOGO_ALT,
   LOGO_SRC,
 } from '../data/site';
+import { useSiteLogo } from '../hooks/useSiteLogo';
 
 /* ============================= GIVE ============================= */
 export function Give() {
@@ -57,7 +58,7 @@ export function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <img className="brand-logo" src={LOGO_SRC} alt={LOGO_ALT} />
+          <a className="footer-brand-link" href={ADMIN_ROUTE} aria-label="Chapter emblem" title="Chapter emblem"><img className="brand-logo" src={logoSrc} alt={LOGO_ALT} /></a>
           <p>
             GNAAS CCTU Chapter
             <br />
