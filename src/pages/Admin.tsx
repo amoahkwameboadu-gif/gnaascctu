@@ -15,6 +15,8 @@ import {
   adminDeleteMediaUpdate,
   adminLoadContent,
   adminSaveMessage,
+  adminSaveSiteLogo,
+  fetchSiteBranding,
   adminUploadMedia,
   getModeInfo,
   type ChapterContent,
@@ -64,6 +66,10 @@ export default function Admin() {
 
   const [events, setEvents] = useState<ChapterEvent[]>([]);
   const [mediaUpdates, setMediaUpdates] = useState<MediaUpdate[]>([]);
+  const [activeTab, setActiveTab] = useState<'overview' | 'message' | 'events' | 'media' | 'branding'>('overview');
+  const [logoPreview, setLogoPreview] = useState('');
+  const [savingLogo, setSavingLogo] = useState(false);
+  const logoFileRef = useRef<HTMLInputElement>(null);
   const [loadingForm, setLoadingForm] = useState<FormId | null>(null);
 
   // Latest message form
@@ -126,6 +132,8 @@ export default function Admin() {
     (async () => {
       try {
         const { data, info } = await adminLoadContent();
+        const branding = await fetchSiteBranding().catch(() => null);
+        if (branding?.logoUrl) setLogoPreview(branding.logoUrl);
         applyContent(data);
         setMode(info.mode);
 
@@ -241,6 +249,20 @@ export default function Admin() {
     });
   };
 
+  const handleLogoUpload = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const file = logoFileRef.current?.files?.[0];
+    if (!file) { showToast('Choose a logo image first.', 'error'); return; }
+    setSavingLogo(true);
+    try {
+      const branding = await adminSaveSiteLogo(file);
+      if (branding.logoUrl) setLogoPreview(branding.logoUrl);
+      if (logoFileRef.current) logoFileRef.current.value = '';
+      showToast('Website logo updated successfully.', 'success');
+    } catch (error) { showToast(errorMessage(error), 'error'); }
+    finally { setSavingLogo(false); }
+  };
+
   const handleDeleteEvent = async (item: ChapterEvent) => {
     if (!window.confirm(`Delete "${item.title}"?`)) return;
     try {
@@ -289,7 +311,29 @@ export default function Admin() {
 
         {!ready && <p className="panel-hint" role="status">Loading chapter content…</p>}
 
+        <nav className="admin-tabs" aria-label="Dashboard sections">
+          {([
+            ['overview', 'Overview', '▦'], ['message', 'Messages', '✎'], ['events', 'Events', '◷'],
+            ['media', 'Media updates', '▣'], ['branding', 'Site branding', '◈'],
+          ] as const).map(([id, label, icon]) => (
+            <button key={id} type="button" className={activeTab === id ? 'active' : ''} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>
+              <span aria-hidden="true">{icon}</span>{label}
+            </button>
+          ))}
+        </nav>
+
         <section id="dashboard" className="admin-panel" hidden={!ready}>
+          <div className="admin-overview" hidden={activeTab !== 'overview'}>
+            <div className="overview-welcome"><div><p className="admin-kicker">CHAPTER CONTENT CONTROL</p><h2>Welcome to your dashboard</h2><p>Manage what members and visitors see on the GNAAS CCTU website.</p></div><span className="overview-mark" aria-hidden="true">G</span></div>
+            <div className="overview-stats">
+              <article><span>Calendar events</span><strong>{events.length}</strong><small>Published and scheduled</small></article>
+              <article><span>Media updates</span><strong>{mediaUpdates.length}</strong><small>Photos and videos</small></article>
+              <article><span>Latest message</span><strong>{messageTitle.trim() ? '1' : '0'}</strong><small>{messageTitle.trim() ? 'Content ready' : 'No message saved yet'}</small></article>
+            </div>
+            <div className="overview-actions"><div><h3>Quick actions</h3><p>Choose an area to make an update.</p></div><button type="button" onClick={() => setActiveTab('message')}>Write a message <span>→</span></button><button type="button" onClick={() => setActiveTab('events')}>Add an event <span>→</span></button><button type="button" onClick={() => setActiveTab('branding')}>Change website logo <span>→</span></button></div>
+            <div className="overview-note"><span aria-hidden="true">✓</span><div><strong>Connected to the live website</strong><p>Changes saved here are stored in Supabase and become available on the public site.</p></div></div>
+          </div>
+          <div hidden={activeTab !== 'message'}>
           {/* ---------- Latest message ---------- */}
           <header className="panel-header">
             <h2>Latest message</h2>
@@ -326,6 +370,8 @@ export default function Admin() {
             <SubmitButton loading={loadingForm === 'message-form'}>Save &amp; Publish</SubmitButton>
           </form>
 
+          </div>
+          <div hidden={activeTab !== 'media'}>
           {/* ---------- Media update ---------- */}
           <header className="panel-header">
             <h2>Media update</h2>
@@ -381,6 +427,8 @@ export default function Admin() {
             ))}
           </div>
 
+          </div>
+          <div hidden={activeTab !== 'events'}>
           {/* ---------- Calendar event ---------- */}
           <header className="panel-header">
             <h2>Calendar event</h2>
@@ -442,6 +490,16 @@ export default function Admin() {
                 </button>
               </article>
             ))}
+          </div>
+          </div>
+          <div className="branding-panel" hidden={activeTab !== 'branding'}>
+            <header className="panel-header"><div><h2>Website identity</h2><span className="panel-hint">Upload the official logo used across the public website.</span></div></header>
+            <div className="branding-preview"><div className="branding-preview-frame">{logoPreview ? <img src={logoPreview} alt="Current website logo" /> : <img src="https://gnass-cctu.vercel.app/gnasscctulogo.png" alt="Current website logo" />}</div><div><strong>Current chapter logo</strong><p className="panel-hint">The logo will update in the website header and footer after saving.</p></div></div>
+            <form className="admin-form branding-form" onSubmit={handleLogoUpload}>
+              <div className="form-group"><label htmlFor="site-logo-file">New logo file</label><input ref={logoFileRef} id="site-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required /><p className="field-hint">PNG is recommended for transparent backgrounds. JPG, WEBP and GIF are also supported. Maximum 5 MB.</p></div>
+              <button className="admin-primary" type="submit" disabled={savingLogo}>{savingLogo ? 'Uploading logo…' : 'Upload and publish logo'}</button>
+            </form>
+            <div className="branding-guidance"><strong>Branding tip</strong><p>Use a clean, high-resolution logo with enough clear space around the emblem. A transparent PNG usually works best.</p></div>
           </div>
         </section>
       </main>

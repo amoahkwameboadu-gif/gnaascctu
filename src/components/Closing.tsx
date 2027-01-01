@@ -7,6 +7,7 @@ import {
   LOGO_ALT,
   LOGO_SRC,
 } from '../data/site';
+import { useSiteLogo } from '../hooks/useSiteLogo';
 
 /* ============================= GIVE ============================= */
 export function Give() {
@@ -53,11 +54,12 @@ export function Alumni() {
 
 /* ============================= FOOTER ============================= */
 export function Footer() {
+  const logoSrc = useSiteLogo();
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <img className="brand-logo" src={LOGO_SRC} alt={LOGO_ALT} />
+          <a className="footer-brand-link" href={ADMIN_ROUTE} aria-label="Chapter emblem" title="Chapter emblem"><img className="brand-logo" src={logoSrc} alt={LOGO_ALT} /></a>
           <p>
             GNAAS CCTU Chapter
             <br />
@@ -77,7 +79,6 @@ export function Footer() {
           <a className="whatsapp-footer-link" href={COMMUNITY_WHATSAPP} target="_blank" rel="noopener noreferrer">
             GNAAS CCTU COMMUNITY
           </a>
-          <a href={ADMIN_ROUTE}>Admin portal</a>
         </div>
       </div>
       {/* Keeps the copyright year correct forever, without editing by hand. */}

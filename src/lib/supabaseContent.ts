@@ -159,3 +159,50 @@ export async function adminDeleteMediaUpdate(id: string): Promise<ChapterContent
   if (error) throw error;
   return readContent();
 }
+
+
+export type SiteBranding = { logoUrl?: string };
+
+export async function fetchSiteBranding(): Promise<SiteBranding> {
+  if (!supabase) return {};
+  const { data, error } = await supabase.from('site_branding').select('logo_path').eq('id', 1).maybeSingle();
+  if (error) throw error;
+  return { logoUrl: publicMediaUrl(data?.logo_path) };
+}
+
+export async function adminSaveSiteLogo(file: File): Promise<SiteBranding> {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const user = await requireStaff();
+  const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  if (!allowed.includes(file.type)) throw new Error('Choose a JPG, PNG, WEBP or GIF logo.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Logo must be 5 MB or smaller.');
+
+  const extension = file.name.split('.').pop()?.toLowerCase() || 'png';
+  const path = `branding/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, {
+    contentType: file.type,
+    cacheControl: '3600',
+    upsert: false,
+  });
+  if (uploadError) throw uploadError;
+
+  const { data: existing, error: readError } = await supabase
+    .from('site_branding').select('logo_path').eq('id', 1).maybeSingle();
+  if (readError) throw readError;
+
+  const { error: saveError } = await supabase.from('site_branding').upsert({
+    id: 1,
+    logo_path: path,
+    updated_by: user.id,
+    updated_at: new Date().toISOString(),
+  });
+  if (saveError) {
+    await supabase.storage.from(BUCKET).remove([path]).catch(() => undefined);
+    throw saveError;
+  }
+
+  if (existing?.logo_path && existing.logo_path !== path) {
+    await supabase.storage.from(BUCKET).remove([existing.logo_path]).catch(() => undefined);
+  }
+  return { logoUrl: publicMediaUrl(path) };
+}
