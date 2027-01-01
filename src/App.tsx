@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Admin from './pages/Admin';
+import AdminGate from './admin/AdminGate';
 import Home from './pages/Home';
 
 /*
@@ -37,5 +38,5 @@ export default function App() {
     firstRender.current = false;
   }, [route]);
 
-  return route === 'admin' ? <Admin /> : <Home />;
+  return route === 'admin' ? <AdminGate><Admin /></AdminGate> : <Home />;
 }
