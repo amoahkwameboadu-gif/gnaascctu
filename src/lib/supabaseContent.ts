@@ -117,7 +117,7 @@ export async function adminSaveMessage(payload: { title: string; body: string; m
     is_published: true, updated_by: user.id, updated_at: new Date().toISOString(),
   });
   if (error) throw error;
-  return readContent(true);
+  return readContent();
 }
 
 export async function adminAddEvent(payload: { title: string; description: string; eventDate: string; category: string }): Promise<ChapterContent> {
@@ -128,7 +128,7 @@ export async function adminAddEvent(payload: { title: string; description: strin
     category: payload.category, is_published: true, created_by: user.id,
   });
   if (error) throw error;
-  return readContent(true);
+  return readContent();
 }
 
 export async function adminDeleteEvent(id: string): Promise<ChapterContent> {
@@ -136,7 +136,7 @@ export async function adminDeleteEvent(id: string): Promise<ChapterContent> {
   await requireStaff();
   const { error } = await supabase.from('chapter_events').delete().eq('id', id);
   if (error) throw error;
-  return readContent(true);
+  return readContent();
 }
 
 export async function adminAddMediaUpdate(payload: { title: string; body: string; mediaUrl: string; mediaType: string }): Promise<ChapterContent> {
@@ -149,7 +149,7 @@ export async function adminAddMediaUpdate(payload: { title: string; body: string
     media_type: payload.mediaType, is_published: true, created_by: user.id,
   });
   if (error) throw error;
-  return readContent(true);
+  return readContent();
 }
 
 export async function adminDeleteMediaUpdate(id: string): Promise<ChapterContent> {
@@ -157,5 +157,5 @@ export async function adminDeleteMediaUpdate(id: string): Promise<ChapterContent
   await requireStaff();
   const { error } = await supabase.from('media_updates').delete().eq('id', id);
   if (error) throw error;
-  return readContent(true);
+  return readContent();
 }
