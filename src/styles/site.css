@@ -468,3 +468,50 @@ a { transition: color .18s ease, background-color .18s ease, border-color .18s e
   .footer-grid { grid-template-columns: 1fr; }
   .footer-grid > :first-child { grid-column: auto; }
 }
+
+
+/* Get Involved ministry detail pages */
+.ministry-card-button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; cursor: pointer; color: inherit; }
+.ministry-card-button .ministry-explore { display: inline-flex; gap: .5rem; align-items: center; margin-top: auto; padding-top: 1rem; color: var(--royal); font-size: .85rem; font-weight: 750; }
+.ministry-card-button:hover, .ministry-card-button:focus-visible, .ministry-card-button.is-selected { outline: 2px solid var(--yellow); outline-offset: 3px; transform: translateY(-3px); }
+.ministry-detail { margin-top: 2.5rem; padding: clamp(1.2rem,3vw,2rem); border: 1px solid var(--line); border-radius: 18px; background: var(--white); scroll-margin-top: calc(var(--header-height) + 1rem); }
+.ministry-detail-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; }
+.ministry-detail-heading h3 { margin:.4rem 0; font-size:clamp(1.8rem,4vw,2.8rem); }
+.ministry-detail-heading p:last-child { color:var(--muted); max-width:60ch; }
+.ministry-close { width:2.5rem; height:2.5rem; border:1px solid var(--line); border-radius:50%; font-size:1.5rem; }
+.ministry-detail-tabs { display:flex; flex-wrap:wrap; gap:.5rem; margin:1.5rem 0; border-bottom:1px solid var(--line); }
+.ministry-detail-tabs button { padding:.8rem 1rem; color:var(--muted); border-bottom:3px solid transparent; font-weight:700; }
+.ministry-detail-tabs button.active { color:var(--royal); border-bottom-color:var(--yellow); }
+.ministry-overview { max-width:70ch; color:var(--muted); }
+.ministry-overview p + p { margin-top:.75rem; }
+.ministry-overview-actions { display:flex; flex-wrap:wrap; gap:.7rem; margin-top:1.2rem; }
+.ministry-overview-actions button { padding:.8rem 1rem; border:1px solid var(--line); border-radius:9px; color:var(--royal); font-weight:700; }
+.ministry-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:1rem; }
+.ministry-media-card { overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
+.ministry-media-card img, .ministry-media-card video { width:100%; aspect-ratio:16/10; object-fit:cover; background:#111; }
+.ministry-media-card > div { padding:1rem; }
+.ministry-media-card h4 { margin-bottom:.35rem; }
+.ministry-media-card p { color:var(--muted); font-size:.9rem; }
+.ministry-empty { grid-column:1/-1; padding:2rem; text-align:center; border:1px dashed var(--line); border-radius:12px; color:var(--muted); }
+.ministry-empty strong { display:block; color:var(--ink); margin-bottom:.4rem; }
+/* Admin CMS editing controls */
+.admin-secondary { padding:.65rem .85rem; border:1px solid var(--line); border-radius:8px; color:var(--royal); font-weight:700; cursor:pointer; }
+.admin-secondary:hover { background:var(--paper); }
+.form-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
+.executive-admin-card { display:flex; align-items:center; gap:.8rem; }
+.executive-admin-photo { width:54px; height:54px; flex:none; overflow:hidden; border-radius:10px; background:var(--line); }
+.executive-admin-photo img { width:100%; height:100%; object-fit:cover; }
+.executive-admin-info { display:grid; gap:.2rem; flex:1; min-width:0; }
+.executive-admin-info span { color:var(--muted); font-size:.8rem; }
+.admin-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:1rem; margin-top:1.5rem; }
+.admin-gallery-card { overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
+.admin-gallery-card > img { width:100%; aspect-ratio:4/3; object-fit:cover; }
+.admin-gallery-card > div { display:grid; gap:.35rem; padding:.85rem; }
+.admin-gallery-card p { color:var(--muted); font-size:.8rem; }
+.admin-gallery-card .delete-btn { width:auto; justify-content:flex-start; font-size:.8rem; color:#b91c1c; }
+@media (max-width:680px) {
+ .executive-admin-card { flex-wrap:wrap; }
+ .executive-admin-info { min-width:calc(100% - 75px); }
+ .ministry-detail-tabs { overflow-x:auto; flex-wrap:nowrap; }
+ .ministry-detail-tabs button { white-space:nowrap; }
+}
