@@ -92,6 +92,7 @@ export default function Admin() {
   const executiveFileRef = useRef<HTMLInputElement>(null);
   const slideshowFileRef = useRef<HTMLInputElement>(null);
   const ministryFileRef = useRef<HTMLInputElement>(null);
+  const ministryFolderRef = useRef<HTMLInputElement>(null);
   const [editingExecutiveId, setEditingExecutiveId] = useState<string | undefined>();
   const [executiveName, setExecutiveName] = useState('');
   const [executiveRole, setExecutiveRole] = useState('');
@@ -124,6 +125,11 @@ export default function Admin() {
   const [eventDate, setEventDate] = useState('');
 
   /* The original admin page never loaded the theme script, so it is always light. */
+  useEffect(() => {
+    ministryFolderRef.current?.setAttribute('webkitdirectory', '');
+    ministryFolderRef.current?.setAttribute('directory', '');
+  }, []);
+
   useLayoutEffect(() => {
     const root = document.documentElement;
     const previousTheme = root.getAttribute('data-theme');
@@ -358,19 +364,23 @@ export default function Admin() {
   const handleMinistrySubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     submitWith('ministry-form', async () => {
-      const files = Array.from(ministryFileRef.current?.files ?? []);
-      if (!files.length) throw new Error('Choose at least one file.');
+      const selectedFiles = [...Array.from(ministryFileRef.current?.files ?? []), ...Array.from(ministryFolderRef.current?.files ?? [])];
+      const files = selectedFiles.filter((file, index, all) => all.findIndex((candidate) => candidate.name === file.name && candidate.webkitRelativePath === file.webkitRelativePath && candidate.size === file.size) === index);
+      if (!files.length) throw new Error('Choose files or select a folder first.');
       const tooLarge = files.find((file) => file.size > 25 * 1024 * 1024);
-      if (tooLarge) throw new Error(`${tooLarge.name} is larger than 25 MB. Each file must be 25 MB or smaller.`);
+      if (tooLarge) throw new Error(`${tooLarge.name} is larger than 25 MB. Every image, video and document must be 25 MB or smaller.`);
+      const folderPath = files.find((file) => file.webkitRelativePath)?.webkitRelativePath;
+      const albumTitle = folderPath?.split('/')[0] || ministryTitle.trim() || 'Ministry update';
       let latestData: ChapterContent | undefined;
       for (const file of files) {
-        const title = files.length === 1 && ministryTitle.trim() ? ministryTitle.trim() : file.name.replace(/\.[^.]+$/, '');
-        latestData = await adminAddMinistryMedia({ ministryKey, title, description: ministryDescription, file });
+        const title = file.name.replace(/\.[^.]+$/, '');
+        latestData = await adminAddMinistryMedia({ ministryKey, title, albumTitle, description: ministryDescription, file });
       }
       if (latestData) applyContent(latestData);
       setMinistryTitle(''); setMinistryDescription('');
       if (ministryFileRef.current) ministryFileRef.current.value = '';
-      showToast(`${files.length} file${files.length === 1 ? '' : 's'} published to ${MINISTRY_OPTIONS.find((item) => item.value === ministryKey)?.label}.`, 'success');
+      if (ministryFolderRef.current) ministryFolderRef.current.value = '';
+      showToast(`${files.length} file${files.length === 1 ? '' : 's'} published in "${albumTitle}" for ${MINISTRY_OPTIONS.find((item) => item.value === ministryKey)?.label}.`, 'success');
     });
   };
 
@@ -649,11 +659,12 @@ export default function Admin() {
             <form className={formClass('ministry-form')} onSubmit={handleMinistrySubmit}>
               <div className="form-row">
                 <div className="form-group"><label htmlFor="ministry-select">Ministry *</label><select id="ministry-select" value={ministryKey} onChange={e => setMinistryKey(e.target.value as MinistryKey)}>{MINISTRY_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div>
-                <div className="form-group"><label htmlFor="ministry-title">Title *</label><input id="ministry-title" required maxLength={160} value={ministryTitle} onChange={e => setMinistryTitle(e.target.value)} placeholder="Activity or programme title" /></div>
+                <div className="form-group"><label htmlFor="ministry-title">Album / update title (optional)</label><input id="ministry-title" maxLength={160} value={ministryTitle} onChange={e => setMinistryTitle(e.target.value)} placeholder="Used when selecting individual files" /></div>
               </div>
               <div className="form-group"><label htmlFor="ministry-description">Short description</label><textarea id="ministry-description" rows={3} maxLength={1000} value={ministryDescription} onChange={e => setMinistryDescription(e.target.value)} placeholder="Describe what is happening…" /></div>
-              <div className="form-group"><label htmlFor="ministry-file">Upload files *</label><input ref={ministryFileRef} id="ministry-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" multiple required /><p className="field-hint">Select several photos, videos or documents at once. Supports JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, Word, PowerPoint, Excel and TXT. Maximum 25 MB per file.</p></div>
-              <button className="admin-primary" type="submit" disabled={loadingForm === 'ministry-form'}>{loadingForm === 'ministry-form' ? 'Uploading files…' : 'Publish selected files'}</button>
+              <div className="form-group"><label htmlFor="ministry-folder">Upload an entire folder (recommended for photo albums)</label><input ref={ministryFolderRef} id="ministry-folder" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" /><p className="field-hint">Choose a folder from your computer. All supported files inside it will be uploaded together. The folder name becomes the album name.</p></div>
+              <div className="form-group"><label htmlFor="ministry-file">Or select multiple individual files</label><input ref={ministryFileRef} id="ministry-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" multiple /><p className="field-hint">Supports JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, Word, PowerPoint, Excel and TXT. Maximum 25 MB for every single file, including photos, videos and documents.</p></div>
+              <button className="admin-primary" type="submit" disabled={loadingForm === 'ministry-form'}>{loadingForm === 'ministry-form' ? 'Uploading files…' : 'Publish folder / selected files'}</button>
             </form>
             <div className="admin-list">{ministryMedia.map(item => <article className="admin-event" key={item.id}><div className="event-info"><strong>{item.title}</strong><span className="event-category">{MINISTRY_OPTIONS.find(option => option.value === item.ministryKey)?.label || item.ministryKey}</span><span className="event-category">{item.mediaType}</span></div><button type="button" className="delete-btn" title="Delete ministry media" onClick={() => handleMinistryDelete(item)}>🗑</button></article>)}</div>
           </div>

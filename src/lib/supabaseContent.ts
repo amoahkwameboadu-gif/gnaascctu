@@ -75,8 +75,8 @@ async function readContent(): Promise<ChapterContent> {
     imageUrl: publicMediaUrl(row.image_path) ?? '', sortOrder: row.sort_order,
   }));
   data.ministryMedia = (ministry.data ?? []).map((row): MinistryMedia => ({
-    id: row.id, ministryKey: row.ministry_key, title: row.title, description: row.description ?? '',
-    mediaUrl: publicMediaUrl(row.media_path) ?? '', mediaType: row.media_type, sortOrder: row.sort_order,
+    id: row.id, ministryKey: row.ministry_key, title: row.title, albumTitle: row.album_title ?? undefined,
+    description: row.description ?? '', mediaUrl: publicMediaUrl(row.media_path) ?? '', mediaType: row.media_type, sortOrder: row.sort_order,
   }));
   return data;
 }
@@ -115,17 +115,25 @@ export async function adminLoadContent(): Promise<{ data: ChapterContent; info: 
 }
 
 export async function adminUploadMedia(file: File): Promise<{ url: string; type: string; path?: string }> {
-  if (!supabase) return localAdminUploadMedia(file);
-  await requireStaff();
-  const allowed = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/plain'];
-  if (!allowed.includes(file.type)) throw new Error('Use JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX or TXT files.');
-  if (file.size > 25 * 1024 * 1024) throw new Error('Each file must be 25 MB or smaller.');
+  if (file.size > 25 * 1024 * 1024) throw new Error('Every media file must be 25 MB or smaller.');
   const extension = file.name.split('.').pop()?.toLowerCase() || 'bin';
+  const mimeByExtension: Record<string, string> = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
+    mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf', doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain',
+  };
+  const mimeType = file.type || mimeByExtension[extension] || '';
+  const allowed = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/plain'];
+  if (!allowed.includes(mimeType)) throw new Error(`${file.name}: unsupported file type. Use JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX or TXT.`);
+  if (!supabase) return localAdminUploadMedia(new File([file], file.name, { type: mimeType }));
+  await requireStaff();
   const path = `${crypto.randomUUID()}.${extension}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: mimeType, upsert: false });
   if (error) throw error;
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-  const type = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'document';
+  const type = mimeType.startsWith('image/') ? 'image' : mimeType.startsWith('video/') ? 'video' : 'document';
   return { url: data.publicUrl, type, path };
 }
 
@@ -317,15 +325,14 @@ export async function adminDeleteSlideshowImage(id: string) {
   return readContent();
 }
 
-export async function adminAddMinistryMedia(payload: { ministryKey: string; title: string; description?: string; file: File; sortOrder?: number }) {
+export async function adminAddMinistryMedia(payload: { ministryKey: string; title: string; albumTitle?: string; description?: string; file: File; sortOrder?: number }) {
   if (!supabase) throw new Error('Supabase is not configured.');
   const user = await requireStaff();
-  if (!payload.file.type.startsWith('image/') && !payload.file.type.startsWith('video/')) throw new Error('Choose an image or video.');
   const uploaded = await adminUploadMedia(payload.file);
   const { error } = await supabase.from('ministry_media').insert({
-    ministry_key: payload.ministryKey, title: payload.title.trim(), description: payload.description ?? '',
-    media_path: uploaded.path, media_type: uploaded.type, sort_order: payload.sortOrder ?? 0,
-    is_published: true, created_by: user.id,
+    ministry_key: payload.ministryKey, title: payload.title.trim(), album_title: payload.albumTitle?.trim() || null,
+    description: payload.description ?? '', media_path: uploaded.path, media_type: uploaded.type,
+    sort_order: payload.sortOrder ?? 0, is_published: true, created_by: user.id,
   });
   if (error) throw error;
   return readContent();

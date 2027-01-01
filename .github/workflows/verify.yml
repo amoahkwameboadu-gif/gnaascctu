@@ -5,6 +5,7 @@ on:
     branches:
       - feat/supabase-cms-foundation
       - feat/executives-ministries-media
+      - feat/ministry-folder-albums
   pull_request:
     branches:
       - main

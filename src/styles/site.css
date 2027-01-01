@@ -525,3 +525,9 @@ a { transition: color .18s ease, background-color .18s ease, border-color .18s e
 .ministry-photo-caption > span { white-space:nowrap; color:rgba(255,255,255,.7); font-size:.8rem; }
 .ministry-photo-controls { display:flex; justify-content:space-between; padding:.75rem 1.2rem 1rem; }
 .ministry-photo-controls button { padding:.6rem .85rem; border:1px solid rgba(255,255,255,.35); border-radius:8px; color:#fff; font-weight:700; }
+
+.ministry-photo-albums { display:grid; gap:1rem; }
+.ministry-album-picker { display:flex; flex-wrap:wrap; gap:.6rem; }
+.ministry-album-picker button { padding:.7rem .95rem; border:1px solid var(--line); border-radius:999px; color:var(--royal); font-weight:700; background:var(--paper); }
+.ministry-album-picker button.active { color:var(--charcoal); border-color:var(--yellow); background:var(--yellow); }
+.ministry-album-picker span { margin-left:.35rem; opacity:.7; }
