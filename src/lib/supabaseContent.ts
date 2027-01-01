@@ -8,7 +8,7 @@ import {
   adminUploadMedia as localAdminUploadMedia,
   fetchPublicContent as localFetchPublicContent,
   getModeInfo as localGetModeInfo,
-  subscribeToContentChanges,
+  subscribeToContentChanges as localSubscribeToContentChanges,
   type ChapterContent,
   type ChapterEvent,
   type MediaUpdate,
@@ -18,11 +18,13 @@ import { supabase } from './supabase';
 type ModeInfo = ReturnType<typeof localGetModeInfo>;
 const BUCKET = 'chapter-media';
 
+const publicMediaUrl = (path?: string | null) => path && supabase ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : undefined;
+
 const mapContent = (latest: any, events: any[] = [], media: any[] = []): ChapterContent => ({
   latestMessage: latest ? {
     title: latest.title,
     body: latest.body,
-    mediaUrl: latest.media_url ?? undefined,
+    mediaUrl: publicMediaUrl(latest.media_path),
     mediaType: latest.media_type ?? undefined,
     updatedAt: latest.updated_at,
   } : null,
@@ -37,13 +39,13 @@ const mapContent = (latest: any, events: any[] = [], media: any[] = []): Chapter
     id: row.id,
     title: row.title,
     body: row.body ?? '',
-    mediaUrl: row.media_url,
+    mediaUrl: publicMediaUrl(row.media_path) ?? '',
     mediaType: row.media_type,
     createdAt: row.created_at,
   })),
 });
 
-async function readContent(staff = false): Promise<ChapterContent> {
+async function readContent(): Promise<ChapterContent> {
   if (!supabase) throw new Error('Supabase is not configured.');
   const [latest, events, media] = await Promise.all([
     supabase.from('latest_messages').select('*').eq('id', 'current').maybeSingle(),
@@ -75,17 +77,17 @@ export async function fetchPublicContent(): Promise<ChapterContent | null> {
   }
 }
 
-export const subscribeToContentChanges = (callback: () => void) => subscribeToContentChanges(callback);
+export const subscribeToContentChanges = (callback: () => void) => localSubscribeToContentChanges(callback);
 
 export function getModeInfo(): ModeInfo {
   if (!supabase) return localGetModeInfo();
-  return { ...localGetModeInfo(), mode: 'api', backend: 'Supabase', volatile: false };
+  return { ...localGetModeInfo(), mode: 'api', backend: 'Supabase' as ModeInfo['backend'], volatile: false };
 }
 
 export async function adminLoadContent(): Promise<{ data: ChapterContent; info: ModeInfo }> {
   if (!supabase) return localAdminLoadContent();
   await requireStaff();
-  return { data: await readContent(true), info: getModeInfo() };
+  return { data: await readContent(), info: getModeInfo() };
 }
 
 export async function adminUploadMedia(file: File): Promise<{ url: string; type: string }> {
