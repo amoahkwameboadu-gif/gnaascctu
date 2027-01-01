@@ -70,7 +70,7 @@ export default function MemberPortal() {
         const {error:uploadError}=await supabase.storage.from('member-avatars').upload(path,photo,{contentType:photo.type,upsert:false});
         if(uploadError)throw uploadError; avatar_path=path;
       }
-      const payload={user_id:user.id,full_name:fullName.trim(),phone:phone.trim(),church_name:church.trim(),ministry:ministry.trim(),bio:bio.trim(),avatar_path,status:profile?.status==='approved'?'pending':profile?.status??'pending'};
+      const payload={user_id:user.id,full_name:fullName.trim(),phone:phone.trim(),church_name:church.trim(),ministry:ministry.trim(),bio:bio.trim(),avatar_path,phone_verified:profile?.phone_verified??false,status:profile?.status==='approved'?'pending':profile?.status??'pending'};
       const {data,error}=await supabase.from('member_profiles').upsert(payload).select('*').single(); if(error)throw error;
       setProfile(data as Profile);setPhoto(null);setMessage('Your profile has been submitted/saved. Any changes to an approved profile are sent back for administrator approval before they appear in the public directory.');
     } catch(e){setMessage(e instanceof Error?e.message:String(e));} finally{setBusy(false);}
