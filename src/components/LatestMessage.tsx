@@ -10,8 +10,10 @@ export default function LatestMessage({ message }: { message: LatestMessageData 
 
   const mediaUrl = message?.mediaUrl;
   const mediaType = message?.mediaType ?? '';
-  const isImage = Boolean(mediaUrl && mediaType.startsWith('image/'));
-  const isCustomVideo = Boolean(mediaUrl && mediaType.startsWith('video/'));
+  // Supabase's admin uploader stores the category ('image'/'video'), while
+  // legacy/API records may store the full MIME type ('image/jpeg'/'video/mp4').
+  const isImage = Boolean(mediaUrl && (mediaType === 'image' || mediaType.startsWith('image/')));
+  const isCustomVideo = Boolean(mediaUrl && (mediaType === 'video' || mediaType.startsWith('video/')));
   const videoSrc = isCustomVideo ? mediaUrl! : LATEST_MESSAGE.videoSrc;
 
   return (
@@ -24,7 +26,7 @@ export default function LatestMessage({ message }: { message: LatestMessageData 
             ) : (
               // key={videoSrc} re-creates the element so a newly published video loads immediately
               <video key={videoSrc} id="latest-media" controls preload="metadata" aria-label="Latest GNAAS message video">
-                <source src={videoSrc} type={isCustomVideo ? undefined : 'video/mp4'} />
+                <source src={videoSrc} />
                 Your browser does not support local video playback.
               </video>
             )}
