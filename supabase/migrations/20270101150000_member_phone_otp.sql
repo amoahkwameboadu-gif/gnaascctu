@@ -35,7 +35,7 @@ begin
   if auth.uid() = old.user_id and not public.is_chapter_staff() then
     if new.status is distinct from old.status
       or new.admin_note is distinct from old.admin_note
-      or new.phone_verified is distinct from old.phone_verified then
+      or (new.phone_verified is distinct from old.phone_verified and not (new.phone is distinct from old.phone and new.phone_verified = false)) then
       raise exception 'Only chapter administrators or the verification service can change approval status, notes or phone verification.';
     end if;
   end if;
