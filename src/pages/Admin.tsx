@@ -35,6 +35,7 @@ import {
   type MinistryMedia,
 } from '../lib/supabaseContent';
 import { eventDateLabel } from '../lib/eventDate';
+import MembershipManager from '../admin/MembershipManager';
 
 const SITE_TITLE = 'GNAAS CCTU Chapter | Ghana National Association of Adventist Students';
 const ADMIN_TITLE = 'GNAAS CCTU | Admin';
@@ -85,7 +86,7 @@ export default function Admin() {
   const [executives, setExecutives] = useState<ChapterExecutive[]>([]);
   const [slideshowImages, setSlideshowImages] = useState<SlideshowImage[]>([]);
   const [ministryMedia, setMinistryMedia] = useState<MinistryMedia[]>([]);
-  const [activeTab, setActiveTab] = useState<'overview' | 'message' | 'events' | 'media' | 'branding' | 'executives' | 'slideshow' | 'ministries'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'message' | 'events' | 'media' | 'branding' | 'executives' | 'slideshow' | 'ministries' | 'members'>('overview');
   const [logoPreview, setLogoPreview] = useState('');
   const [savingLogo, setSavingLogo] = useState(false);
   const logoFileRef = useRef<HTMLInputElement>(null);
@@ -442,7 +443,7 @@ export default function Admin() {
           {([
             ['overview', 'Overview', '▦'], ['message', 'Messages', '✎'], ['events', 'Events', '◷'],
             ['media', 'Media updates', '▣'], ['slideshow', 'Slideshow', '▤'], ['executives', 'Executives', '♙'],
-            ['ministries', 'Get Involved', '✚'], ['branding', 'Site branding', '◈'],
+            ['ministries', 'Get Involved', '✚'], ['members', 'Membership', '♙'], ['branding', 'Site branding', '◈'],
           ] as const).map(([id, label, icon]) => (
             <button key={id} type="button" className={activeTab === id ? 'active' : ''} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>
               <span aria-hidden="true">{icon}</span>{label}
@@ -668,6 +669,8 @@ export default function Admin() {
             </form>
             <div className="admin-list">{ministryMedia.map(item => <article className="admin-event" key={item.id}><div className="event-info"><strong>{item.title}</strong><span className="event-category">{MINISTRY_OPTIONS.find(option => option.value === item.ministryKey)?.label || item.ministryKey}</span><span className="event-category">{item.mediaType}</span></div><button type="button" className="delete-btn" title="Delete ministry media" onClick={() => handleMinistryDelete(item)}>🗑</button></article>)}</div>
           </div>
+
+          <div hidden={activeTab !== 'members'}><MembershipManager /></div>
 
           <div className="branding-panel" hidden={activeTab !== 'branding'}>
             <header className="panel-header"><div><h2>Website identity</h2><span className="panel-hint">Upload the official logo used across the public website.</span></div></header>
