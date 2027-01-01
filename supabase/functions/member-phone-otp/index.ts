@@ -104,9 +104,10 @@ Deno.serve(async (req) => {
         return reply({ error: "That code is incorrect. Check it and try again." }, 400);
       }
       const now = new Date().toISOString();
-      const { error: consumeError } = await admin.from("member_phone_otp")
-        .update({ consumed_at: now }).eq("user_id", user.id).is("consumed_at", null);
+      const { data: consumed, error: consumeError } = await admin.from("member_phone_otp")
+        .update({ consumed_at: now }).eq("user_id", user.id).is("consumed_at", null).select("user_id").maybeSingle();
       if (consumeError) throw consumeError;
+      if (!consumed) return reply({ error: "This code has already been used. Ask an administrator for a new one." }, 409);
       const { error: updateError } = await admin.from("member_profiles")
         .update({ phone_verified: true }).eq("user_id", user.id).eq("status", "approved");
       if (updateError) throw updateError;
