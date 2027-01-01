@@ -230,13 +230,6 @@ export async function adminSaveSiteLogo(file: File): Promise<SiteBranding> {
 }
 
 
-const storagePathFromUrl = (url?: string) => {
-  if (!url) return undefined;
-  const marker = '/object/public/' + BUCKET + '/';
-  const index = url.indexOf(marker);
-  return index >= 0 ? decodeURIComponent(url.slice(index + marker.length).split('?')[0]) : undefined;
-};
-
 export async function adminSaveExecutive(payload: { id?: string; name: string; role: string; bio?: string; groupName?: string; sortOrder?: number; photo?: File | null }) {
   if (!supabase) throw new Error('Supabase is not configured.');
   const user = await requireStaff();
