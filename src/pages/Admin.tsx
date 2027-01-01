@@ -16,6 +16,12 @@ import {
   adminLoadContent,
   adminSaveMessage,
   adminSaveSiteLogo,
+  adminSaveExecutive,
+  adminDeleteExecutive,
+  adminAddSlideshowImage,
+  adminDeleteSlideshowImage,
+  adminAddMinistryMedia,
+  adminDeleteMinistryMedia,
   fetchSiteBranding,
   adminUploadMedia,
   getModeInfo,
@@ -23,13 +29,22 @@ import {
   type ChapterEvent,
   type ContentMode,
   type MediaUpdate,
+  type ChapterExecutive,
+  type SlideshowImage,
+  type MinistryMedia,
 } from '../lib/supabaseContent';
 import { eventDateLabel } from '../lib/eventDate';
 
 const SITE_TITLE = 'GNAAS CCTU Chapter | Ghana National Association of Adventist Students';
 const ADMIN_TITLE = 'GNAAS CCTU | Admin';
 
-type FormId = 'message-form' | 'media-update-form' | 'event-form';
+type FormId = 'message-form' | 'media-update-form' | 'event-form' | 'executive-form' | 'slideshow-form' | 'ministry-form';
+type MinistryKey = 'music' | 'welfare' | 'evangelism' | 'sports' | 'education' | 'social';
+const MINISTRY_OPTIONS: { value: MinistryKey; label: string }[] = [
+  { value: 'music', label: 'Music' }, { value: 'welfare', label: 'Welfare' },
+  { value: 'evangelism', label: 'Evangelism' }, { value: 'sports', label: 'Sports' },
+  { value: 'education', label: 'Education' }, { value: 'social', label: 'Social' },
+];
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -66,10 +81,27 @@ export default function Admin() {
 
   const [events, setEvents] = useState<ChapterEvent[]>([]);
   const [mediaUpdates, setMediaUpdates] = useState<MediaUpdate[]>([]);
-  const [activeTab, setActiveTab] = useState<'overview' | 'message' | 'events' | 'media' | 'branding'>('overview');
+  const [executives, setExecutives] = useState<ChapterExecutive[]>([]);
+  const [slideshowImages, setSlideshowImages] = useState<SlideshowImage[]>([]);
+  const [ministryMedia, setMinistryMedia] = useState<MinistryMedia[]>([]);
+  const [activeTab, setActiveTab] = useState<'overview' | 'message' | 'events' | 'media' | 'branding' | 'executives' | 'slideshow' | 'ministries'>('overview');
   const [logoPreview, setLogoPreview] = useState('');
   const [savingLogo, setSavingLogo] = useState(false);
   const logoFileRef = useRef<HTMLInputElement>(null);
+  const executiveFileRef = useRef<HTMLInputElement>(null);
+  const slideshowFileRef = useRef<HTMLInputElement>(null);
+  const ministryFileRef = useRef<HTMLInputElement>(null);
+  const [editingExecutiveId, setEditingExecutiveId] = useState<string | undefined>();
+  const [executiveName, setExecutiveName] = useState('');
+  const [executiveRole, setExecutiveRole] = useState('');
+  const [executiveBio, setExecutiveBio] = useState('');
+  const [executiveGroup, setExecutiveGroup] = useState('Core Executives');
+  const [executiveOrder, setExecutiveOrder] = useState('0');
+  const [slideshowTitle, setSlideshowTitle] = useState('');
+  const [slideshowCaption, setSlideshowCaption] = useState('');
+  const [ministryKey, setMinistryKey] = useState<MinistryKey>('music');
+  const [ministryTitle, setMinistryTitle] = useState('');
+  const [ministryDescription, setMinistryDescription] = useState('');
   const [loadingForm, setLoadingForm] = useState<FormId | null>(null);
 
   // Latest message form
@@ -104,6 +136,9 @@ export default function Admin() {
   const applyContent = useCallback((data: ChapterContent) => {
     setEvents(data.events);
     setMediaUpdates(data.mediaUpdates);
+    setExecutives(data.executives ?? []);
+    setSlideshowImages(data.slideshowImages ?? []);
+    setMinistryMedia(data.ministryMedia ?? []);
   }, []);
 
   /** Keeps the little status badge honest after every save. */
@@ -263,6 +298,71 @@ export default function Admin() {
     finally { setSavingLogo(false); }
   };
 
+
+  const handleExecutiveSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submitWith('executive-form', async () => {
+      const data = await adminSaveExecutive({
+        id: editingExecutiveId, name: executiveName, role: executiveRole, bio: executiveBio,
+        groupName: executiveGroup, sortOrder: Number(executiveOrder) || 0,
+        photo: executiveFileRef.current?.files?.[0] ?? null,
+      });
+      applyContent(data);
+      setEditingExecutiveId(undefined); setExecutiveName(''); setExecutiveRole(''); setExecutiveBio('');
+      setExecutiveGroup('Core Executives'); setExecutiveOrder('0');
+      if (executiveFileRef.current) executiveFileRef.current.value = '';
+      showToast(editingExecutiveId ? 'Executive profile updated' : 'Executive profile added', 'success');
+    });
+  };
+
+  const startExecutiveEdit = (person: ChapterExecutive) => {
+    setEditingExecutiveId(person.id); setExecutiveName(person.name); setExecutiveRole(person.role);
+    setExecutiveBio(person.bio ?? ''); setExecutiveGroup(person.groupName || 'Core Executives');
+    setExecutiveOrder(String(person.sortOrder ?? 0)); setActiveTab('executives');
+  };
+
+  const handleExecutiveDelete = async (person: ChapterExecutive) => {
+    if (!window.confirm(`Delete ${person.name} from the executive team?`)) return;
+    try { applyContent(await adminDeleteExecutive(person.id)); showToast('Executive removed', 'success'); }
+    catch (error) { showToast(errorMessage(error), 'error'); }
+  };
+
+  const handleSlideshowSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submitWith('slideshow-form', async () => {
+      const file = slideshowFileRef.current?.files?.[0];
+      if (!file) throw new Error('Choose a slideshow image.');
+      applyContent(await adminAddSlideshowImage({ title: slideshowTitle, caption: slideshowCaption, file, sortOrder: slideshowImages.length }));
+      setSlideshowTitle(''); setSlideshowCaption('');
+      if (slideshowFileRef.current) slideshowFileRef.current.value = '';
+      showToast('Slideshow image published', 'success');
+    });
+  };
+
+  const handleSlideshowDelete = async (slide: SlideshowImage) => {
+    if (!window.confirm(`Remove "${slide.title}" from the slideshow?`)) return;
+    try { applyContent(await adminDeleteSlideshowImage(slide.id)); showToast('Slideshow image removed', 'success'); }
+    catch (error) { showToast(errorMessage(error), 'error'); }
+  };
+
+  const handleMinistrySubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submitWith('ministry-form', async () => {
+      const file = ministryFileRef.current?.files?.[0];
+      if (!file) throw new Error('Choose a photo or video.');
+      const data = await adminAddMinistryMedia({ ministryKey, title: ministryTitle, description: ministryDescription, file });
+      applyContent(data); setMinistryTitle(''); setMinistryDescription('');
+      if (ministryFileRef.current) ministryFileRef.current.value = '';
+      showToast('Ministry update published', 'success');
+    });
+  };
+
+  const handleMinistryDelete = async (item: MinistryMedia) => {
+    if (!window.confirm(`Delete "${item.title}" from ${item.ministryKey}?`)) return;
+    try { applyContent(await adminDeleteMinistryMedia(item.id)); showToast('Ministry update deleted', 'success'); }
+    catch (error) { showToast(errorMessage(error), 'error'); }
+  };
+
   const handleDeleteEvent = async (item: ChapterEvent) => {
     if (!window.confirm(`Delete "${item.title}"?`)) return;
     try {
@@ -314,7 +414,8 @@ export default function Admin() {
         <nav className="admin-tabs" aria-label="Dashboard sections">
           {([
             ['overview', 'Overview', '▦'], ['message', 'Messages', '✎'], ['events', 'Events', '◷'],
-            ['media', 'Media updates', '▣'], ['branding', 'Site branding', '◈'],
+            ['media', 'Media updates', '▣'], ['slideshow', 'Slideshow', '▤'], ['executives', 'Executives', '♙'],
+            ['ministries', 'Get Involved', '✚'], ['branding', 'Site branding', '◈'],
           ] as const).map(([id, label, icon]) => (
             <button key={id} type="button" className={activeTab === id ? 'active' : ''} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>
               <span aria-hidden="true">{icon}</span>{label}
@@ -329,6 +430,9 @@ export default function Admin() {
               <article><span>Calendar events</span><strong>{events.length}</strong><small>Published and scheduled</small></article>
               <article><span>Media updates</span><strong>{mediaUpdates.length}</strong><small>Photos and videos</small></article>
               <article><span>Latest message</span><strong>{messageTitle.trim() ? '1' : '0'}</strong><small>{messageTitle.trim() ? 'Content ready' : 'No message saved yet'}</small></article>
+              <article><span>Executives</span><strong>{executives.length}</strong><small>Published profiles</small></article>
+              <article><span>Slideshow images</span><strong>{slideshowImages.length}</strong><small>Event highlights</small></article>
+              <article><span>Ministry updates</span><strong>{ministryMedia.length}</strong><small>Photos and videos</small></article>
             </div>
             <div className="overview-actions"><div><h3>Quick actions</h3><p>Choose an area to make an update.</p></div><button type="button" onClick={() => setActiveTab('message')}>Write a message <span>→</span></button><button type="button" onClick={() => setActiveTab('events')}>Add an event <span>→</span></button><button type="button" onClick={() => setActiveTab('branding')}>Change website logo <span>→</span></button></div>
             <div className="overview-note"><span aria-hidden="true">✓</span><div><strong>Connected to the live website</strong><p>Changes saved here are stored in Supabase and become available on the public site.</p></div></div>
@@ -492,6 +596,51 @@ export default function Admin() {
             ))}
           </div>
           </div>
+
+          <div hidden={activeTab !== 'executives'}>
+            <header className="panel-header"><div><h2>Executive team</h2><span className="panel-hint">Add, edit, replace photos or remove executive profiles.</span></div></header>
+            <form className={formClass('executive-form')} onSubmit={handleExecutiveSubmit}>
+              <div className="form-row">
+                <div className="form-group"><label htmlFor="executive-name">Full name *</label><input id="executive-name" required maxLength={120} value={executiveName} onChange={e => setExecutiveName(e.target.value)} placeholder="Executive's full name" /></div>
+                <div className="form-group"><label htmlFor="executive-role">Position / role *</label><input id="executive-role" required maxLength={120} value={executiveRole} onChange={e => setExecutiveRole(e.target.value)} placeholder="e.g. President, Secretary" /></div>
+              </div>
+              <div className="form-row">
+                <div className="form-group"><label htmlFor="executive-group">Display group</label><select id="executive-group" value={executiveGroup} onChange={e => setExecutiveGroup(e.target.value)}><option>Core Executives</option><option>Department Leaders</option><option>Patrons &amp; Advisors</option></select></div>
+                <div className="form-group"><label htmlFor="executive-order">Display order</label><input id="executive-order" type="number" value={executiveOrder} onChange={e => setExecutiveOrder(e.target.value)} /></div>
+              </div>
+              <div className="form-group"><label htmlFor="executive-bio">Short description (optional)</label><textarea id="executive-bio" rows={2} maxLength={500} value={executiveBio} onChange={e => setExecutiveBio(e.target.value)} placeholder="A short introduction…" /></div>
+              <div className="form-group"><label htmlFor="executive-photo">Profile photo {editingExecutiveId ? '(choose a new photo to replace)' : '*'}</label><input ref={executiveFileRef} id="executive-photo" type="file" accept="image/png,image/jpeg,image/webp" required={!editingExecutiveId} /><p className="field-hint">Use a clear portrait photo. JPG, PNG or WEBP. Maximum 25 MB.</p></div>
+              <div className="form-actions"><button className="admin-primary" type="submit" disabled={loadingForm === 'executive-form'}>{loadingForm === 'executive-form' ? 'Saving…' : editingExecutiveId ? 'Save executive changes' : 'Add executive'}</button>{editingExecutiveId && <button type="button" className="admin-secondary" onClick={() => { setEditingExecutiveId(undefined); setExecutiveName(''); setExecutiveRole(''); setExecutiveBio(''); setExecutiveGroup('Core Executives'); if (executiveFileRef.current) executiveFileRef.current.value=''; }}>Cancel editing</button>}</div>
+            </form>
+            <div className="admin-list">{executives.map(person => <article className="admin-event executive-admin-card" key={person.id}><div className="executive-admin-photo">{person.photoUrl && <img src={person.photoUrl} alt="" />}</div><div className="executive-admin-info"><strong>{person.name}</strong><span>{person.role} · {person.groupName}</span></div><button type="button" className="admin-secondary" onClick={() => startExecutiveEdit(person)}>Edit / replace photo</button><button type="button" className="delete-btn" title="Delete executive" onClick={() => handleExecutiveDelete(person)}>🗑</button></article>)}</div>
+          </div>
+
+          <div hidden={activeTab !== 'slideshow'}>
+            <header className="panel-header"><div><h2>Event slideshow</h2><span className="panel-hint">Manage the photos shown in the public Event Highlights slideshow.</span></div></header>
+            <form className={formClass('slideshow-form')} onSubmit={handleSlideshowSubmit}>
+              <div className="form-group"><label htmlFor="slideshow-title">Slide title</label><input id="slideshow-title" value={slideshowTitle} onChange={e => setSlideshowTitle(e.target.value)} placeholder="e.g. Campus outreach" /></div>
+              <div className="form-group"><label htmlFor="slideshow-caption">Short description</label><textarea id="slideshow-caption" rows={2} value={slideshowCaption} onChange={e => setSlideshowCaption(e.target.value)} placeholder="What is happening in this photo?" /></div>
+              <div className="form-group"><label htmlFor="slideshow-file">Slide image *</label><input ref={slideshowFileRef} id="slideshow-file" type="file" accept="image/png,image/jpeg,image/webp" required /><p className="field-hint">Upload JPG, PNG or WEBP images. Images are added to the end of the slideshow.</p></div>
+              <button className="admin-primary" type="submit" disabled={loadingForm === 'slideshow-form'}>{loadingForm === 'slideshow-form' ? 'Uploading…' : 'Add to slideshow'}</button>
+            </form>
+            <div className="admin-gallery-grid">{slideshowImages.map((slide,index) => <article className="admin-gallery-card" key={slide.id}><img src={slide.imageUrl} alt={slide.title} /><div><strong>{index+1}. {slide.title}</strong><p>{slide.caption}</p><button type="button" className="delete-btn" onClick={() => handleSlideshowDelete(slide)}>Remove slide</button></div></article>)}</div>
+            {!slideshowImages.length && <p className="panel-hint">No custom slides uploaded yet. The website will continue showing its existing slideshow until you add images.</p>}
+          </div>
+
+          <div hidden={activeTab !== 'ministries'}>
+            <header className="panel-header"><div><h2>Get Involved content</h2><span className="panel-hint">Publish photos and videos to each ministry's own public detail page.</span></div></header>
+            <form className={formClass('ministry-form')} onSubmit={handleMinistrySubmit}>
+              <div className="form-row">
+                <div className="form-group"><label htmlFor="ministry-select">Ministry *</label><select id="ministry-select" value={ministryKey} onChange={e => setMinistryKey(e.target.value as MinistryKey)}>{MINISTRY_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div>
+                <div className="form-group"><label htmlFor="ministry-title">Title *</label><input id="ministry-title" required maxLength={160} value={ministryTitle} onChange={e => setMinistryTitle(e.target.value)} placeholder="Activity or programme title" /></div>
+              </div>
+              <div className="form-group"><label htmlFor="ministry-description">Short description</label><textarea id="ministry-description" rows={3} maxLength={1000} value={ministryDescription} onChange={e => setMinistryDescription(e.target.value)} placeholder="Describe what is happening…" /></div>
+              <div className="form-group"><label htmlFor="ministry-file">Photo or video *</label><input ref={ministryFileRef} id="ministry-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" required /><p className="field-hint">Images or MP4 / WEBM videos. Maximum 25 MB.</p></div>
+              <button className="admin-primary" type="submit" disabled={loadingForm === 'ministry-form'}>{loadingForm === 'ministry-form' ? 'Uploading…' : 'Publish ministry update'}</button>
+            </form>
+            <div className="admin-list">{ministryMedia.map(item => <article className="admin-event" key={item.id}><div className="event-info"><strong>{item.title}</strong><span className="event-category">{MINISTRY_OPTIONS.find(option => option.value === item.ministryKey)?.label || item.ministryKey}</span><span className="event-category">{item.mediaType}</span></div><button type="button" className="delete-btn" title="Delete ministry media" onClick={() => handleMinistryDelete(item)}>🗑</button></article>)}</div>
+          </div>
+
           <div className="branding-panel" hidden={activeTab !== 'branding'}>
             <header className="panel-header"><div><h2>Website identity</h2><span className="panel-hint">Upload the official logo used across the public website.</span></div></header>
             <div className="branding-preview"><div className="branding-preview-frame">{logoPreview ? <img src={logoPreview} alt="Current website logo" /> : <img src="https://gnass-cctu.vercel.app/gnasscctulogo.png" alt="Current website logo" />}</div><div><strong>Current chapter logo</strong><p className="panel-hint">The logo will update in the website header and footer after saving.</p></div></div>
