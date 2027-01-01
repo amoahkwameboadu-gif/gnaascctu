@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
-type Profile = { user_id: string; full_name: string; phone: string; church_name: string; ministry: string; bio: string; avatar_path: string | null; status: 'pending'|'approved'|'rejected'; admin_note?: string | null };
+type Profile = { user_id: string; full_name: string; phone: string; church_name: string; ministry: string; bio: string; avatar_path: string | null; status: 'pending'|'approved'|'rejected'; admin_note?: string | null; phone_verified?: boolean };
 const avatarUrl = (path: string | null) => path && supabase ? supabase.storage.from('member-avatars').getPublicUrl(path).data.publicUrl : '';
 
 // Always send auth confirmation links to the live website, never the local development server.
