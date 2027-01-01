@@ -18,6 +18,7 @@ export default function MemberPortal() {
   const [church,setChurch] = useState(''); const [ministry,setMinistry] = useState('');
   const [bio,setBio] = useState(''); const [photo,setPhoto] = useState<File|null>(null);
   const [busy,setBusy] = useState(false); const [message,setMessage] = useState('');
+  const [otpCode,setOtpCode] = useState(''); const [otpBusy,setOtpBusy] = useState(false);
 
   async function loadProfile(current: User) {
     if (!supabase) return;
@@ -52,6 +53,12 @@ export default function MemberPortal() {
     try { const {error}=await supabase.auth.resend({type:'signup',email:pendingEmail,options:{emailRedirectTo:MEMBER_REDIRECT_URL}}); if(error)throw error; setMessage('A new confirmation email has been requested. Check your inbox and spam folder. If it still does not arrive, the chapter administrator must configure the project email service.'); } catch(e) { setMessage(e instanceof Error?e.message:String(e)); } finally { setBusy(false); }
   }
 
+  async function verifyPhoneCode(event: FormEvent) {
+    event.preventDefault(); if(!supabase)return; setOtpBusy(true); setMessage('');
+    try { const {data,error}=await supabase.functions.invoke('member-phone-otp',{body:{action:'verify_code',code:otpCode}}); if(error)throw error; if(data?.error)throw new Error(data.error); setProfile(current=>current?{...current,phone_verified:true}:current); setOtpCode(''); setMessage(data?.message||'Phone number verified.'); }
+    catch(e){setMessage(e instanceof Error?e.message:String(e));} finally{setOtpBusy(false);}
+  }
+
   async function saveProfile(event: FormEvent) {
     event.preventDefault(); if(!supabase||!user)return; setBusy(true);setMessage('');
     try {
@@ -84,6 +91,7 @@ export default function MemberPortal() {
       <div className="member-top"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>My profile</h2></div><button className="member-signout" onClick={()=>supabase?.auth.signOut()}>Sign out</button></div>
       <div className="member-status">Application status: <strong>{profile?.status??'Pending'}</strong></div>
       {profile?.admin_note&&<p className="member-note">Admin message: {profile.admin_note}</p>}
+      {profile?.status==='approved' && <section className="member-phone-verification"><h3>Phone number verification</h3>{profile.phone_verified ? <p>Your phone number has been verified.</p> : <><p>Ask a chapter administrator for your six-digit one-time code. The code expires after five minutes and can be used once.</p><form className="member-form" onSubmit={verifyPhoneCode}><label>Six-digit verification code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otpCode} onChange={e=>setOtpCode(e.target.value.replace(/\D/g,'').slice(0,6))}/></label><button className="btn btn-primary" disabled={otpBusy||otpCode.length!==6}>{otpBusy?'Verifying…':'Verify phone number'}</button></form></>}</section>}
       <form className="member-form" onSubmit={saveProfile}>
         <div className="member-avatar-row">{avatarUrl(profile?.avatar_path??null)?<img src={avatarUrl(profile?.avatar_path??null)} alt="Your profile"/>:<div className="member-avatar-placeholder">Add photo</div>}<label>Profile picture<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]??null)}/><small>JPG, PNG or WEBP. Maximum 5 MB.</small></label></div>
         <label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)}/></label>
