@@ -132,8 +132,8 @@ export default function Admin() {
     (async () => {
       try {
         const { data, info } = await adminLoadContent();
-        const branding = await fetchSiteBranding().catch(() => ({}));
-        if (branding.logoUrl) setLogoPreview(branding.logoUrl);
+        const branding = await fetchSiteBranding().catch(() => null);
+        if (branding?.logoUrl) setLogoPreview(branding.logoUrl);
         applyContent(data);
         setMode(info.mode);
 
