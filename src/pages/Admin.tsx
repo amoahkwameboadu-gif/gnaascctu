@@ -19,6 +19,7 @@ import {
   adminSaveExecutive,
   adminDeleteExecutive,
   adminAddSlideshowImage,
+  adminUpdateSlideshowImage,
   adminDeleteSlideshowImage,
   adminAddMinistryMedia,
   adminDeleteMinistryMedia,
@@ -97,6 +98,7 @@ export default function Admin() {
   const [executiveBio, setExecutiveBio] = useState('');
   const [executiveGroup, setExecutiveGroup] = useState('Core Executives');
   const [executiveOrder, setExecutiveOrder] = useState('0');
+  const [editingSlideId, setEditingSlideId] = useState<string | undefined>();
   const [slideshowTitle, setSlideshowTitle] = useState('');
   const [slideshowCaption, setSlideshowCaption] = useState('');
   const [ministryKey, setMinistryKey] = useState<MinistryKey>('music');
@@ -332,12 +334,17 @@ export default function Admin() {
     submitWith('slideshow-form', async () => {
       const file = slideshowFileRef.current?.files?.[0];
       if (!file) throw new Error('Choose a slideshow image.');
-      applyContent(await adminAddSlideshowImage({ title: slideshowTitle, caption: slideshowCaption, file, sortOrder: slideshowImages.length }));
-      setSlideshowTitle(''); setSlideshowCaption('');
+      const data = editingSlideId
+        ? await adminUpdateSlideshowImage({ id: editingSlideId, title: slideshowTitle, caption: slideshowCaption, file })
+        : await adminAddSlideshowImage({ title: slideshowTitle, caption: slideshowCaption, file, sortOrder: slideshowImages.length });
+      applyContent(data);
+      setEditingSlideId(undefined); setSlideshowTitle(''); setSlideshowCaption('');
       if (slideshowFileRef.current) slideshowFileRef.current.value = '';
-      showToast('Slideshow image published', 'success');
+      showToast(editingSlideId ? 'Slideshow slide updated' : 'Slideshow image published', 'success');
     });
   };
+
+  const startSlideEdit = (slide: SlideshowImage) => { setEditingSlideId(slide.id); setSlideshowTitle(slide.title); setSlideshowCaption(slide.caption ?? ''); setActiveTab('slideshow'); };
 
   const handleSlideshowDelete = async (slide: SlideshowImage) => {
     if (!window.confirm(`Remove "${slide.title}" from the slideshow?`)) return;
@@ -621,9 +628,9 @@ export default function Admin() {
               <div className="form-group"><label htmlFor="slideshow-title">Slide title</label><input id="slideshow-title" value={slideshowTitle} onChange={e => setSlideshowTitle(e.target.value)} placeholder="e.g. Campus outreach" /></div>
               <div className="form-group"><label htmlFor="slideshow-caption">Short description</label><textarea id="slideshow-caption" rows={2} value={slideshowCaption} onChange={e => setSlideshowCaption(e.target.value)} placeholder="What is happening in this photo?" /></div>
               <div className="form-group"><label htmlFor="slideshow-file">Slide image *</label><input ref={slideshowFileRef} id="slideshow-file" type="file" accept="image/png,image/jpeg,image/webp" required /><p className="field-hint">Upload JPG, PNG or WEBP images. Images are added to the end of the slideshow.</p></div>
-              <button className="admin-primary" type="submit" disabled={loadingForm === 'slideshow-form'}>{loadingForm === 'slideshow-form' ? 'Uploading…' : 'Add to slideshow'}</button>
+              <div className="form-actions"><button className="admin-primary" type="submit" disabled={loadingForm === 'slideshow-form'}>{loadingForm === 'slideshow-form' ? 'Saving…' : editingSlideId ? 'Save slide changes' : 'Add to slideshow'}</button>{editingSlideId && <button type="button" className="admin-secondary" onClick={() => { setEditingSlideId(undefined); setSlideshowTitle(''); setSlideshowCaption(''); if (slideshowFileRef.current) slideshowFileRef.current.value=''; }}>Cancel editing</button>}</div>
             </form>
-            <div className="admin-gallery-grid">{slideshowImages.map((slide,index) => <article className="admin-gallery-card" key={slide.id}><img src={slide.imageUrl} alt={slide.title} /><div><strong>{index+1}. {slide.title}</strong><p>{slide.caption}</p><button type="button" className="delete-btn" onClick={() => handleSlideshowDelete(slide)}>Remove slide</button></div></article>)}</div>
+            <div className="admin-gallery-grid">{slideshowImages.map((slide,index) => <article className="admin-gallery-card" key={slide.id}><img src={slide.imageUrl} alt={slide.title} /><div><strong>{index+1}. {slide.title}</strong><p>{slide.caption}</p><div className="form-actions"><button type="button" className="admin-secondary" onClick={() => startSlideEdit(slide)}>Edit / replace image</button><button type="button" className="delete-btn" onClick={() => handleSlideshowDelete(slide)}>Remove slide</button></div></div></article>)}</div>
             {!slideshowImages.length && <p className="panel-hint">No custom slides uploaded yet. The website will continue showing its existing slideshow until you add images.</p>}
           </div>
 
